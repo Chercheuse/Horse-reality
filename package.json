@@ -1,0 +1,27 @@
+{
+  "name": "herd-book",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Herd Book - a local-first Horse Reality herd tracker (replaces the HR Tracker sheet).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/lib/*.test.js",
+    "deploy": "vite build && npx wrangler deploy"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^1.1.7",
+    "html-to-image": "^1.11.13",
+    "papaparse": "^5.7.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^5.4.21"
+  }
+}

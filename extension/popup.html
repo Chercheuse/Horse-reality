@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; width: 280px; font: 13px/1.45 system-ui, -apple-system, sans-serif; color: #fff;
+    background: linear-gradient(135deg, #241a3d, #4b3680); }
+  .wrap { padding: 16px 16px 14px; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  .sub { color: #ddd5ef; margin: 0 0 12px; }
+  .count { background: rgba(255,255,255,.1); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+  .count b { font-size: 22px; display: block; }
+  ol { margin: 0 0 12px; padding-left: 18px; color: #eee8f8; }
+  li { margin-bottom: 4px; }
+  a.btn { display: block; text-align: center; text-decoration: none; color: #241a3d; font-weight: 700;
+    background: linear-gradient(135deg, #f39ac7, #c4a7ff); border-radius: 10px; padding: 9px; }
+  label { display: flex; gap: 6px; align-items: center; margin-top: 10px; color: #ddd5ef; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Herd Book Sync</h1>
+  <p class="sub">Brings horses from Horse Reality into Herd Book.</p>
+  <div class="count"><b id="n">0</b><span id="nt">horses waiting for Herd Book</span></div>
+  <ol>
+    <li>Open a horse's page in the game.</li>
+    <li>Press <b>Send to Herd Book</b> in the box at the bottom-right.</li>
+    <li>Open Herd Book → <b>Import from game</b> → review → Apply.</li>
+  </ol>
+  <a class="btn" id="open" href="#">Open Herd Book</a>
+  <label><input type="checkbox" id="auto" /> Save every horse I open</label>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>
