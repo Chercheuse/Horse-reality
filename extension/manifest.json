@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Herd Book Sync",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Send a Horse Reality horse to your Herd Book with one click. Reads only the horse page you are looking at.",
   "permissions": [
     "storage"
@@ -22,7 +22,7 @@
       "matches": [
         "http://localhost/*",
         "http://127.0.0.1/*",
-        "https://*.workers.dev/*"
+        "https://herd-book.tidysheet-books.workers.dev/*"
       ],
       "js": [
         "hb.js"
