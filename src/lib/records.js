@@ -24,8 +24,16 @@ export function parentStats(herd) {
       ownH: p.d.healthRated ? p.d.exc : null, avgH, hDiff: avgH !== null && p.d.healthRated ? avgH - p.d.exc : null,
       avgConfo: avgVg, avgHealth: avgH, ups, downs,
     }
-    const sc = ups - downs + (r.avgGp === null || !p.d.gp ? 0 : r.avgGp >= p.d.gp ? 1 : -1) +
-      (r.vgDiff === null ? 0 : Math.sign(r.vgDiff)) + (r.hDiff === null ? 0 : Math.sign(r.hDiff))
+    // each sign scores +1 / −1 / 0; a sign is left out (null) when the parent or its foals have no rating
+    const gpS = r.avgGp === null || !p.d.gp ? null : r.avgGp >= p.d.gp ? 1 : -1
+    const vgS = r.vgDiff === null ? null : Math.sign(r.vgDiff)
+    const hS = r.hDiff === null ? null : Math.sign(r.hDiff)
+    const sc = ups - downs + (gpS ?? 0) + (vgS ?? 0) + (hS ?? 0)
+    r.score = sc
+    r.why = [
+      ...(ups || downs ? [{ t: `rolls ▲${ups} ▼${downs}`, s: ups - downs }] : []),
+      { t: 'GP', s: gpS }, { t: 'VG', s: vgS }, { t: 'health', s: hS },
+    ]
     r.verdict = r.n < 3 ? 'Too few foals yet' : sc >= 2 ? 'Keep breeding' : sc <= -2 ? 'Consider retiring' : 'Mixed'
     rows.push(r)
   }

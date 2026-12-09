@@ -1,4 +1,4 @@
-# Herd Book Sync (Chrome extension)
+# Acrylic Paints Ranch · Herd Book (Chrome extension)
 
 Adds a **Send to Herd Book** button to every horse page in Horse Reality.
 

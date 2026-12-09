@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useRemembered } from '../lib/remember.js'
 import Select from '../components/Select.jsx'
 import HorsePicker from '../components/HorsePicker.jsx'
 import Radar, { SERIES } from '../components/Radar.jsx'
@@ -162,7 +163,7 @@ const RANK_COLS = [
   ['foals', 'Foals', (h) => h.d.foals, true, (v) => v],
 ]
 function GroupRank({ pool, ids, onPick }) {
-  const [by, setBy] = useState('gp')
+  const [by, setBy] = useRemembered('compare.by', 'gp')
   const col = RANK_COLS.find((c) => c[0] === by)
   const rows = [...pool].sort((a, b) => {
     const x = col[2](a), y = col[2](b)

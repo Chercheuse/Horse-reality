@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useRemembered } from '../lib/remember.js'
 import Select from '../components/Select.jsx'
 import { Photo } from '../components/bits.jsx'
 import { Columns, BetterWorse, useTip } from '../components/viz.jsx'
@@ -8,9 +9,9 @@ import { Columns, BetterWorse, useTip } from '../components/viz.jsx'
 // spreads, and whether each foal beat its parents.
 export default function GpLadder({ herd }) {
   const nav = useNavigate()
-  const [breed, setBreed] = useState(herd.lists.breeds[0] || '')
-  const [scope, setScope] = useState('all')
-  const [showAll, setShowAll] = useState(false)
+  const [breed, setBreed] = useRemembered('ladder.breed', herd.lists.breeds[0] || '')
+  const [scope, setScope] = useRemembered('ladder.scope', 'all')
+  const [showAll, setShowAll] = useRemembered('ladder.showAll', false)
   const [tip, show, hide] = useTip()
   const horses = herd.list.filter((h) => h.d.gp !== null && h.d.gp > 0 && (!breed || h.breed === breed) && (scope === 'all' || h.stable === 'In My Stable'))
     .sort((a, b) => b.d.gp - a.d.gp)
@@ -62,7 +63,7 @@ export default function GpLadder({ herd }) {
             </div>
           </div>
 
-          <div className="grid g2" style={{ marginTop: 16, alignItems: 'start' }}>
+          <div className="grid g2" style={{ marginTop: 16, alignItems: 'stretch' }}>
             <div className="card">
               <h3>The ladder · {horses.length} horses</h3>
               <p className="muted" style={{ marginTop: -4, fontSize: 13 }}>Longer bar = higher GP. “Beats” = the share of this breed it is better than.</p>

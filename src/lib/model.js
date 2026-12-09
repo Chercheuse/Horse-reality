@@ -28,7 +28,7 @@ export const GENES = [
   ['extension', 'Extension'], ['agouti', 'Agouti'], ['creamPearl', 'Cream/Pearl'],
   ['dun', 'Dun'], ['champagne', 'Champagne'], ['silver', 'Silver'], ['grey', 'Grey'],
   ['frame', 'Frame (OLW)'], ['splash', 'Splash (SW1)'], ['flaxen', 'Flaxen'],
-  ['rabicano', 'Rabicano'], ['lp', 'Appaloosa (LP)'], ['patn1', 'PATN1'],
+  ['rabicano', 'Rabicano'], ['lp', 'Appaloosa (LP)'], ['patn1', 'PATN1'], ['kit', 'KIT (roan, W)'],
 ]
 
 /** Every genotype the game's lab can print, per locus, in the herd book's spelling. */
@@ -40,7 +40,10 @@ export const GENE_OPTS = {
   champagne: ['CH/CH', 'CH/ch', 'ch/ch'], silver: ['Z/Z', 'Z/z', 'z/z'], grey: ['G/G', 'G/g', 'g/g'],
   frame: ['OLW/OLW', 'OLW/n', 'n/n'], splash: ['SW1/SW1', 'SW1/n', 'n/n'], flaxen: ['F/F', 'F/f', 'f/f'],
   rabicano: ['N/N', 'N/rab', 'rab/rab'], lp: ['LP/LP', 'LP/lp', 'lp/lp'], patn1: ['PATN1/PATN1', 'PATN1/patn1', 'patn1/patn1'],
+  // KIT carries several alleles (roan, W10, W20…): the lab's own spelling is kept, these are only the common ones
+  kit: ['n/n', 'Rn/n', 'Rn/Rn', 'W10/n', 'W20/n', 'W20/W20', 'Rn/W20'],
 }
+export const DISCIPLINES = ['Dressage', 'Driving', 'Endurance', 'Eventing', 'Flat Racing', 'Show Jumping', 'Western Reining']
 
 const num = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v))
 const round1 = (v) => Math.round(v * 10) / 10

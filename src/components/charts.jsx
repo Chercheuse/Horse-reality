@@ -92,26 +92,26 @@ export function CoiByBreed({ rows, settings }) {
     <div>
       <div className="legend">
         <span><i style={{ background: '#257de0', borderRadius: 2 }} />Average COI</span>
-        <span><i style={{ background: 'none', border: '2px solid #1d2530', width: 3, height: 12, borderRadius: 0 }} />Highest horse</span>
+        <span><i style={{ background: 'none', border: '2px solid var(--ink)', width: 3, height: 12, borderRadius: 0 }} />Highest horse</span>
         <span><i style={{ background: 'none', borderLeft: '2px dashed #8a5a00', borderRadius: 0 }} />Your “watch” and “high” levels</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" onMouseLeave={() => setTip(null)}>
         {[settings.coiWatch, settings.coiHigh].map((v, i) => (
           <g key={v}>
             <line x1={sx(v)} x2={sx(v)} y1={4} y2={H - 20} stroke={i ? '#dc3c3d' : '#8a5a00'} strokeDasharray="4 4" />
-            <text x={sx(v)} y={H - 6} textAnchor="middle" fontSize="10" fill="#666">{v}% {i ? 'high' : 'watch'}</text>
+            <text x={sx(v) + (i ? 5 : -5)} y={H - 6} textAnchor={i ? 'start' : 'end'} fontSize="10.5" style={{ fill: 'var(--ink-2)' }}>{v}% {i ? 'high' : 'watch'}</text>
           </g>
         ))}
         {rows.map((r, i) => {
           const y = i * rowH + 10
           return (
             <g key={r.breed} onMouseMove={(e) => setTip({ x: e.clientX, y: e.clientY, content: <><b>{r.breed}</b><br />Average {r.avg === null ? '—' : r.avg.toFixed(2) + '%'} · highest {r.max === null ? '—' : r.max.toFixed(2) + '%'}{r.maxName ? ` (${r.maxName})` : ''}<br />{r.known} of {r.n} horses have a COI ({r.fromGame} from the game)</> })}>
-              <text x={m.l - 8} y={y + 16} textAnchor="end" fontSize="13" fontWeight="600" fill="#1d2530">{r.breed}</text>
-              <text x={m.l - 8} y={y + 31} textAnchor="end" fontSize="11" fill="#666">{r.known}/{r.n} known</text>
-              <rect x={m.l} y={y + 4} width={W - m.l - m.r} height="26" fill="#f1edf8" rx="4" />
+              <text x={m.l - 8} y={y + 16} textAnchor="end" fontSize="13" fontWeight="600" style={{ fill: 'var(--ink)' }}>{r.breed}</text>
+              <text x={m.l - 8} y={y + 31} textAnchor="end" fontSize="11" style={{ fill: 'var(--ink-2)' }}>{r.known}/{r.n} known</text>
+              <rect x={m.l} y={y + 4} width={W - m.l - m.r} height="26" rx="4" style={{ fill: 'var(--tint-2, #f1edf8)' }} />
               {r.avg !== null && <rect x={m.l} y={y + 4} width={Math.max(4, sx(r.avg) - m.l)} height="26" fill="#257de0" rx="4" />}
-              {r.max !== null && <line x1={sx(r.max)} x2={sx(r.max)} y1={y} y2={y + 34} stroke="#1d2530" strokeWidth="3" />}
-              <text x={W - m.r + 8} y={y + 22} fontSize="12" fill="#1d2530" className="num">{r.avg === null ? 'no data' : `${r.avg.toFixed(2)}%`}</text>
+              {r.max !== null && <line x1={sx(r.max)} x2={sx(r.max)} y1={y} y2={y + 34} strokeWidth="3" style={{ stroke: 'var(--ink)' }} />}
+              <text x={W - m.r + 8} y={y + 22} fontSize="12" style={{ fill: 'var(--ink)' }} className="num">{r.avg === null ? 'no data' : `${r.avg.toFixed(2)}%`}</text>
             </g>
           )
         })}

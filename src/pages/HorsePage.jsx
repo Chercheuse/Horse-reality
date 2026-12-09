@@ -47,7 +47,7 @@ export default function HorsePage({ herd, isNew }) {
       <div className="card hero">
         <div className="hero-photo">
           <Photo horse={horse} className="bigphoto" alt={horse.name} />
-          {<div className="hero-nophoto"><span>♞</span>No photo yet{horse.url ? <small>Open it in the game with Herd Book Sync to add one</small> : <small>Add one with Edit</small>}</div>}
+          {<div className="hero-nophoto"><span>♞</span>No photo yet{horse.url ? <small>Open it in the game with the Herd Book extension to add one</small> : <small>Add one with Edit</small>}</div>}
         </div>
         <div>
           <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -145,7 +145,19 @@ export default function HorsePage({ herd, isNew }) {
               })}
             </>
           })()}
-          {horse.toolkit?.disciplines && Object.keys(horse.toolkit.disciplines).length > 0 && (
+          {horse.disciplines && Object.keys(horse.disciplines).length > 0 && (
+            <>
+              <h2 style={{ marginTop: 18 }}>Discipline scores <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>from the game · bar = % of the best possible</span></h2>
+              {Object.entries(horse.disciplines).sort((a, b) => b[1].pct - a[1].pct).map(([name, x]) => (
+                <div className="statbar" key={name} title={`${name}: ${x.score} points, ${x.pct}%${x.low != null ? ` · expected ${x.low}–${x.high}` : ''}`}>
+                  <span>{name}</span>
+                  <span className="track"><span className="fill" style={{ display: 'block', width: `${Math.min(100, x.pct)}%` }} /></span>
+                  <span className="num" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{x.score} <small className="muted">{x.pct}%{x.low != null ? ` · ${x.low}–${x.high}` : ''}</small></span>
+                </div>
+              ))}
+            </>
+          )}
+          {!horse.disciplines && horse.toolkit?.disciplines && Object.keys(horse.toolkit.disciplines).length > 0 && (
             <>
               <h2 style={{ marginTop: 18 }}>Disciplines <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>from HRToolkit</span></h2>
               {Object.values(horse.toolkit.disciplines).map((x) => (

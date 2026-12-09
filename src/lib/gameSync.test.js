@@ -36,7 +36,7 @@ test('reads a whole horse page', () => {
   assert.equal(r.conformation.frontLegs, 'Very good')
   assert.equal(r.health.colic, 'Good')
   assert.equal(Object.values(r.gpStats).reduce((a, b) => a + b, 0), 799)
-  assert.deepEqual(r.genetics, { extension: 'E/E', agouti: 'A/a', grey: 'g/g', creamPearl: 'n/n', dun: 'nd2/nd2', champagne: 'ch/ch', silver: 'z/z', frame: 'n/n', splash: 'n/n' })
+  assert.deepEqual(r.genetics, { extension: 'E/E', agouti: 'A/a', grey: 'g/g', creamPearl: 'n/n', dun: 'nd2/nd2', champagne: 'ch/ch', silver: 'z/z', frame: 'n/n', kit: 'n/n', splash: 'n/n' })
 })
 
 test('plans changes against the herd and links parents', () => {
@@ -59,4 +59,24 @@ test('a new horse lands in the stable only if she owns it', () => {
   const h = newHorseFromGame(plan.added[0], [], () => 'x')
   assert.equal(h.stable, 'Pedigree Only')
   assert.equal(h.genetics.dun, 'nd2/nd2')
+})
+
+test('a pedigree panel fills in parents for ancestors in the book, never overwriting', () => {
+  const mk = (id, name, extra = {}) => ({ id, name, hrId: null, d: {}, conformation: {}, health: {}, gpStats: {}, genetics: {}, ...extra })
+  const pie = mk('a', "Shepherd's Pie", { hrId: '1' })
+  const sheet = mk('b', 'Clean Baking Sheet', { hrId: '2' })
+  const oreo = mk('c', 'Mr. Overstuffed Oreo', { hrId: '3' })
+  const kept = mk('d', 'Lamb', { hrId: '4', sireName: 'Typed by hand' })
+  const handAdded = mk('e', 'My own mare') // not in any pedigree: must not appear
+  const rec = { kind: 'photos', hrId: 'photos', pedigree: [
+    { hrId: '2', name: 'Clean Baking Sheet', sire: { hrId: '3', name: 'Mr. Overstuffed Oreo' }, dam: { hrId: '9', name: 'Clean Them Up' } },
+    { hrId: '4', name: 'Lamb', sire: { hrId: '7', name: 'Hollywood Vision' }, dam: { hrId: '8', name: 'Montana Cruzan' } },
+  ] }
+  const plan = planGame([rec], [pie, sheet, oreo, kept, handAdded], {}, null)
+  const bySheet = plan.matched.find((m) => m.id === 'b')
+  assert.deepEqual(bySheet.changes.map((c) => [c.field, c.to]), [['sireId', 'c'], ['damName', 'Clean Them Up']])
+  const lamb = plan.matched.find((m) => m.id === 'd')
+  assert.deepEqual(lamb.changes.map((c) => c.field), ['damName']) // the hand-typed sire stays
+  assert.ok(!plan.matched.some((m) => m.id === 'e'))
+  assert.equal(plan.added.length, 0)
 })

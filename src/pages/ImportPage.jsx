@@ -67,7 +67,7 @@ export default function ImportPage({ herd }) {
 
       <div className="ways">
         <div className={`card way ${herd.inbox.length ? 'hot' : ''}`}>
-          <div className="way-top"><span className="way-ico">♞</span><div><h3>Herd Book Sync</h3><p>One click on a horse page in the game. Reads GP stats, conformation, health, genes, COI, birth date and both parents.</p></div></div>
+          <div className="way-top"><span className="way-ico">♞</span><div><h3>Herd Book extension</h3><p>One click on a horse page in the game. Reads GP stats, conformation, health, genes, COI, birth date and both parents.</p></div></div>
           {herd.inbox.length > 0 ? (
             <div className="way-inbox">
               {(() => {
@@ -88,7 +88,7 @@ export default function ImportPage({ herd }) {
             </div>
           ) : (
             <ol className="way-steps">
-              <li>Install the <b>Herd Book Sync</b> extension once (see below).</li>
+              <li>Install the <b>Herd Book</b> extension once (see below).</li>
               <li>Open a horse in the game and press <b>Send to Herd Book</b> — or tick <i>Save every horse I open</i>.</li>
               <li>Come back here: the horses wait for you to review.</li>
             </ol>

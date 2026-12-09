@@ -299,7 +299,7 @@ export default function HorseForm({ herd, horse, onDone }) {
             {GENES.map(([k, label]) => (
               <div key={k} className="traitrow">
                 <span>{label}</span>
-                <Pills mono label={label} value={h.genetics?.[k]} options={GENE_OPTS[k]} onChange={(v) => setIn('genetics', k, v)} color={() => 'var(--navy)'} />
+                <Pills mono label={label} value={h.genetics?.[k]} options={h.genetics?.[k] && !GENE_OPTS[k].includes(h.genetics[k]) ? [...GENE_OPTS[k], h.genetics[k]] : GENE_OPTS[k]} onChange={(v) => setIn('genetics', k, v)} color={() => 'var(--navy)'} />
               </div>
             ))}
           </div>

@@ -18,10 +18,11 @@
         background:linear-gradient(90deg,#f39ac7,#c4a7ff);color:#241a3d;font-weight:800}
       #herdbook-sync button[disabled]{opacity:.6;cursor:wait}
       #herdbook-sync label{display:flex;gap:6px;align-items:center;margin-top:9px;font-weight:500;color:#ddd5ef;cursor:pointer}
+      #herdbook-sync .hb-title{display:flex;align-items:center;gap:7px}#herdbook-sync .hb-title img{width:22px;height:22px;border-radius:6px}
       #herdbook-sync .x{position:absolute;top:6px;right:10px;cursor:pointer;color:#bbb0d6;font-size:15px}
     </style>
     <span class="x" title="Hide">×</span>
-    <b>♞ Herd Book</b>
+    <b class="hb-title"><img src="${chrome.runtime.getURL('icons/icon-48.png')}" alt="">Herd Book</b>
     <small class="msg">Save this horse to your herd book.</small>
     <button class="go">Send to Herd Book</button>
     <label><input type="checkbox" class="auto"> Save every horse I open</label>`

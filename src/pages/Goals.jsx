@@ -1,5 +1,6 @@
 import { gpTargetFor } from '../lib/model.js'
 import { useEffect, useMemo, useState } from 'react'
+import { useRemembered } from '../lib/remember.js'
 import { ask, tell } from '../components/Dialog.jsx'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -19,7 +20,7 @@ export default function Goals({ herd }) {
   const entries = useLiveQuery(() => db.kv.get('goalEntries').then((r) => r?.value || []), []) || []
   const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState(null)
-  const [breedF, setBreedF] = useState('')
+  const [breedF, setBreedF] = useRemembered('goals.breed', '')
   useEffect(() => { if (herd.goals.some((g) => !g.id)) setKv('goals', herd.goals.map((g) => ({ id: g.id || newId(), ...g }))) }, [herd.goals])
   const goals = herd.goals.filter((g) => g.id)
   const opts = { target: (h) => gpTargetFor(herd.settings, h.breed), floor: herd.settings.progFloor || 0 }

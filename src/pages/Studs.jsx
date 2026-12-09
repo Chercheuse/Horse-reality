@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ask, tell } from '../components/Dialog.jsx'
+import { useRemembered } from '../lib/remember.js'
 import Select from '../components/Select.jsx'
 import { Link } from 'react-router-dom'
 import { setKv, markDirty, newId } from '../lib/db.js'
@@ -15,7 +16,7 @@ const norm = (s) => (s || '').replace(/\s+/g, '').toLowerCase()
 export default function Studs({ herd }) {
   const studs = herd.studs.map((x) => ({ id: x.id || newId(), ...x }))
   const [edit, setEdit] = useState(null)
-  const [filter, setFilter] = useState('')
+  const [filter, setFilter] = useRemembered('studs.filter', '')
   const byName = new Map(herd.list.map((h) => [norm(h.name), h]))
   const save = async (next) => { await setKv('studs', next); markDirty() }
   const shown = studs.filter((s) => !filter || s.type === filter)

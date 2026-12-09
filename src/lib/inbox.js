@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { db } from './db.js'
 
-// Horses sent by the Herd Book Sync extension wait in kv "gameInbox" until
+// Horses sent by the Herd Book extension wait in kv "gameInbox" until
 // she reviews them on the Import page. The extension keeps its own copy until
 // we say they are stored, so nothing is lost if the tab closes halfway.
 export async function addToInbox(records) {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useRemembered } from '../lib/remember.js'
 import Select from '../components/Select.jsx'
 import { Photo } from '../components/bits.jsx'
 import { Ring } from '../components/viz.jsx'
@@ -12,20 +13,20 @@ import { GENES } from '../lib/model.js'
 // one copy = light chip, none = plain grey.
 const TARGET = {
   extension: /^E$/, agouti: /^A/, creamPearl: /^(CR|prl)$/, dun: /^D$/, champagne: /^CH$/, silver: /^Z$/, grey: /^G$/,
-  frame: /^OLW$/, splash: /^SW1$/, flaxen: /^f$/, rabicano: /^rab$/, lp: /^LP$/, patn1: /^PATN1$/,
+  frame: /^OLW$/, splash: /^SW1$/, flaxen: /^f$/, rabicano: /^rab$/, lp: /^LP$/, patn1: /^PATN1$/, kit: /^(Rn|W\d+)$/,
 }
 const LOCUS_COL = {
   extension: 'var(--ext-col)', agouti: '#8a4b1f', creamPearl: '#d9a441', dun: '#b0874f', champagne: '#c9a15a', silver: '#7d8a96', grey: '#9aa4ad',
-  frame: '#f47230', splash: '#257de0', flaxen: '#e6c36a', rabicano: '#6a4ce2', lp: '#ee7fac', patn1: '#ec4647',
+  frame: '#f47230', splash: '#257de0', flaxen: '#e6c36a', rabicano: '#6a4ce2', lp: '#ee7fac', patn1: '#ec4647', kit: '#8e6c8a',
 }
-const SHORT = { extension: 'Ext', agouti: 'Agouti', creamPearl: 'Cream', dun: 'Dun', champagne: 'Champ', silver: 'Silver', grey: 'Grey', frame: 'Frame', splash: 'Splash', flaxen: 'Flax', rabicano: 'Rab', lp: 'LP', patn1: 'PATN1' }
-const GROUPS = [['Base colour, grey & flaxen', [['extension'], ['agouti'], ['grey'], ['flaxen']]], ['Dilutions', [['creamPearl'], ['dun'], ['champagne'], ['silver']]], ['White & patterns', [['frame'], ['splash'], ['rabicano'], ['lp', 'patn1']]]]
+const SHORT = { extension: 'Ext', agouti: 'Agouti', creamPearl: 'Cream', dun: 'Dun', champagne: 'Champ', silver: 'Silver', grey: 'Grey', frame: 'Frame', splash: 'Splash', flaxen: 'Flax', rabicano: 'Rab', lp: 'LP', patn1: 'PATN1', kit: 'KIT' }
+const GROUPS = [['Base colour, grey & flaxen', [['extension'], ['agouti'], ['grey'], ['flaxen']]], ['Dilutions', [['creamPearl'], ['dun'], ['champagne'], ['silver']]], ['White & patterns', [['frame'], ['splash'], ['rabicano'], ['lp', 'patn1'], ['kit']]]]
 const copies = (k, gt) => (gt ? gt.split('/').filter((a) => TARGET[k]?.test(a)).length : null)
 const MEANS = {
   extension: 'E = black can show · e/e = chestnut base', agouti: 'A/A+/At = bay family · a/a = black', creamPearl: 'CR = cream dilute · prl = pearl',
   dun: 'D = dun (stripe, dilute) · nd1/nd2 = not dun', champagne: 'CH = champagne', silver: 'Z = silver (shows on black)', grey: 'G = greys out with age',
   frame: 'OLW = frame overo — OLW/OLW is lethal', splash: 'SW1 = splashed white', flaxen: 'Hidden — the lab can’t test it. f/f = flaxen mane on chestnut', rabicano: 'rab = rabicano roaning',
-  lp: 'LP = appaloosa (leopard complex)', patn1: 'PATN1 = how much white pattern LP shows',
+  lp: 'LP = appaloosa (leopard complex)', patn1: 'PATN1 = how much white pattern LP shows', kit: 'Rn = roan · W10, W20… = white spotting',
 }
 
 function Gt({ k, gt, onClick, on }) {
@@ -39,14 +40,14 @@ function Gt({ k, gt, onClick, on }) {
 
 export default function Colours({ herd }) {
   const [params, setParams] = useSearchParams()
-  const [breed, setBreed] = useState('')
-  const [scope, setScope] = useState('stable')
-  const [q, setQ] = useState('')
-  const [sort, setSort] = useState('name')
-  const [sex, setSex] = useState('')
-  const [carry, setCarry] = useState('')
-  const [testedOnly, setTestedOnly] = useState('')
-  const [showAllCoats, setShowAllCoats] = useState(false)
+  const [breed, setBreed] = useRemembered('colours.breed', '')
+  const [scope, setScope] = useRemembered('colours.scope', 'stable')
+  const [q, setQ] = useRemembered('colours.q', '')
+  const [sort, setSort] = useRemembered('colours.sort', 'name')
+  const [sex, setSex] = useRemembered('colours.sex', '')
+  const [carry, setCarry] = useRemembered('colours.carry', '')
+  const [testedOnly, setTestedOnly] = useRemembered('colours.testedOnly', '')
+  const [showAllCoats, setShowAllCoats] = useRemembered('colours.showAllCoats', false)
   const coat = params.get('coat') || ''
   const want = useMemo(() => Object.fromEntries(GENES.map(([k]) => [k, params.get(k)]).filter(([, v]) => v)), [params])
   const set = (k, v) => { const p = new URLSearchParams(params); v && p.get(k) !== v ? p.set(k, v) : p.delete(k); setParams(p, { replace: true }) }
@@ -156,6 +157,7 @@ export default function Colours({ herd }) {
                     <Photo horse={h} />
                     <span className="ut-name"><b>{h.name}</b><small className="muted">{h.breed || '—'} · {h.gender === 'Mare' ? '♀' : '♂'}{h.d.age != null ? ` · ${Math.floor(h.d.age)} yrs` : ''}</small></span>
                     <span className="ut-gp"><b>{h.d.gp ?? '—'}</b><small className="muted">GP</small></span>
+                    {h.hrId && <a className="ut-game" href={h.url || `https://www.horsereality.com/horses/${h.hrId}/`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title="Open in Horse Reality: with the Herd Book extension on, its lab results come in to Import">game ↗</a>}
                   </Link>
                 ))}
               </div>

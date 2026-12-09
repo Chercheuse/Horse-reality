@@ -61,6 +61,12 @@
     const ped = deepAll((e) => e.tagName === 'A' && /pedigree-link/.test(e.className))
     const parent = (a) => a && { hrId: /\/horses\/(\d+)/.exec(a.getAttribute('href') || '')?.[1] || null, name: (a.querySelector('.name-text') || a).textContent.trim() }
     if (ped.length >= 2) { rec.sire = parent(ped[0]); rec.dam = parent(ped[ped.length >= 14 ? 7 : Math.floor(ped.length / 2)]) }
+    // the pedigree panel lists ancestors depth-first: sire, his sire, (her parents), his dam, …, then the dam's side.
+    // Keep who-is-whose-parent, so ancestors in the herd book get their own sire and dam filled in.
+    const KIDS = ped.length >= 14 ? { 0: [1, 4], 1: [2, 3], 4: [5, 6], 7: [8, 11], 8: [9, 10], 11: [12, 13] }
+      : ped.length >= 6 ? { 0: [1, 2], 3: [4, 5] } : {}
+    rec.pedigree = Object.entries(KIDS).map(([i, [s, d]]) => ({ ...parent(ped[i]), sire: parent(ped[s]), dam: parent(ped[d]) }))
+      .filter((x) => x.name && (x.sire?.name || x.dam?.name))
     // the pedigree panel shows each ancestor's picture: keep them so retired / pedigree-only horses get photos too
     rec.ancestorImages = []
     for (const a of ped) {
@@ -74,7 +80,7 @@
     await openTab('Colour', 'Acceleration')
     L = lines()
     rec.genes = {}
-    for (const row of ['Extension', 'Agouti', 'Grey', 'Creampearl', 'Dun', 'Champagne', 'Silver', 'Frame', 'MITF', 'LP', 'Leopard', 'PATN1', 'Flaxen', 'Rabicano']) {
+    for (const row of ['Extension', 'Agouti', 'Grey', 'Creampearl', 'Dun', 'Champagne', 'Silver', 'Frame', 'MITF', 'KIT', 'LP', 'Leopard', 'PATN1', 'Flaxen', 'Rabicano']) {
       const g = afterMatch(L, row, /^\S+\s*\/\s*\S+$/)
       if (g) rec.genes[row] = g
     }
@@ -83,6 +89,17 @@
       const v = afterMatch(L, s, /^\d+$/, 2); if (v) rec.gp[s] = v
     }
     rec.gpTotal = (L.find((s) => /^GP total:/.test(s)) || '').replace(/\D+/g, '') || null
+    // Discipline Scores: "Dressage", "278 (92.63%)", "95.0 - 97.0"
+    rec.disciplines = {}
+    for (const d of ['Dressage', 'Driving', 'Endurance', 'Eventing', 'Flat Racing', 'Show Jumping', 'Western Reining']) {
+      // the name also appears in the game's help text: use the place where a score follows it
+      let i = -1
+      for (let k = 0; k < L.length && i < 0; k++) if (L[k] === d) for (let j = k + 1; j <= k + 3 && j < L.length; j++) if (/^\d+(\.\d+)?\s*\(\s*[\d.]+\s*%\s*\)$/.test(L[j])) { i = j; break }
+      if (i < 0) continue
+      const v = L[i], m = /^([\d.]+)\s*\(\s*([\d.]+)/.exec(v)
+      const r = /^([\d.]+)\s*-\s*([\d.]+)$/.exec(L[i + 1] || '')
+      rec.disciplines[d] = { score: Number(m[1]), pct: Number(m[2]), low: r ? Number(r[1]) : null, high: r ? Number(r[2]) : null }
+    }
     const img = deepAll((e) => e.tagName === 'A' && /horse-img\.horsereality\.com\/large\//.test(e.getAttribute('href') || ''))[0]
     if (img) rec.imageUrl = img.getAttribute('href').split('?')[0]
     else {

@@ -34,7 +34,7 @@ export function gameDate(s) {
 const LOCUS = {
   extension: 'extension', agouti: 'agouti', grey: 'grey', creampearl: 'creamPearl', dun: 'dun',
   champagne: 'champagne', silver: 'silver', frame: 'frame', mitf: 'splash', sw1: 'splash',
-  lp: 'lp', leopard: 'lp', patn1: 'patn1', flaxen: 'flaxen', rabicano: 'rabicano',
+  lp: 'lp', leopard: 'lp', patn1: 'patn1', flaxen: 'flaxen', rabicano: 'rabicano', kit: 'kit',
 }
 /** "E / e" on the Extension row -> "E/e" exactly as the herd book spells it, or null. */
 export function geneFromLab(locus, text) {
@@ -43,6 +43,7 @@ export function geneFromLab(locus, text) {
   if (!opts || !t) return null
   const [a, b] = t.split('/').map((x) => x.trim())
   if (!a || !b || /\?|-|–/.test(a + b)) return null
+  if (locus === 'kit') return opts.find((o) => o === `${a}/${b}` || o === `${b}/${a}`) || `${a}/${b}` // open allele list: keep the lab's text
   for (const o of opts) {
     const [x, y] = o.split('/')
     if ((lower(x) === lower(a) && lower(y) === lower(b)) || (lower(x) === lower(b) && lower(y) === lower(a))) {
@@ -89,6 +90,7 @@ export function readGameHorse(rec, breeds = []) {
     sire: rec.sire?.name ? { hrId: str(rec.sire.hrId), name: str(rec.sire.name) } : null,
     dam: rec.dam?.name ? { hrId: str(rec.dam.hrId), name: str(rec.dam.name) } : null,
     imageUrl: str(rec.imageUrl), capturedAt: rec.capturedAt || null,
+    disciplines: rec.disciplines && Object.keys(rec.disciplines).length ? rec.disciplines : null,
   }
 }
 
@@ -126,6 +128,10 @@ export function planGame(records, horses, lists = {}, player = null) {
     for (const [k, label] of CONFO) if (r.conformation[k]) add(`conformation.${k}`, label, h.conformation?.[k], r.conformation[k])
     for (const [k, label] of HEALTH) if (r.health[k]) add(`health.${k}`, label, h.health?.[k], r.health[k])
     for (const [k, label] of GP_STATS) if (r.gpStats[k] !== undefined) add(`gpStats.${k}`, `GP · ${label}`, h.gpStats?.[k], r.gpStats[k])
+    if (r.disciplines && JSON.stringify(r.disciplines) !== JSON.stringify(h.disciplines || null)) {
+      add('disciplines', 'Discipline scores', h.disciplines ? 'older scores' : null, r.disciplines)
+      changes[changes.length - 1].show = Object.entries(r.disciplines).map(([d, v]) => `${d} ${v.score}`).join(' · ')
+    }
     for (const [k, g] of Object.entries(r.genetics)) add(`genetics.${k}`, `Gene · ${GENES.find(([x]) => x === k)?.[1] || k}`, h.genetics?.[k], g)
     // parents: link to a horse in the book when we can, otherwise keep the name as text
     for (const which of ['sire', 'dam']) {
@@ -142,8 +148,29 @@ export function planGame(records, horses, lists = {}, player = null) {
     for (const c of changes) if (c.field === 'sireId' || c.field === 'damId') c.show = horses.find((x) => x.id === c.to)?.name
     matched.push({ id: h.id, name: h.name, row: r, changes })
   }
+  // ancestors seen in each page's pedigree panel: give book horses with no parents their sire and dam
+  const entryOf = new Map(matched.map((m) => [m.id, m]))
+  const extra = (h) => {
+    if (!entryOf.has(h.id)) { const m = { id: h.id, name: h.name, row: { photoOnly: true }, changes: [] }; matched.push(m); entryOf.set(h.id, m) }
+    return entryOf.get(h.id)
+  }
+  for (const rec of records) for (const a of rec.pedigree || []) {
+    const h = (a.hrId && byHr.get(String(a.hrId))) || (!a.hrId && byName.get(a.name))
+    if (!h || (!a.hrId && h.hrId)) continue // name-only: just for book horses with no game id, so a namesake is never touched
+    const m = extra(h)
+    const has = (f) => m.changes.some((c) => c.field === f)
+    if (!h.hrId && a.hrId && !has('hrId')) m.changes.push({ field: 'hrId', label: 'Game ID', from: null, to: a.hrId })
+    for (const which of ['sire', 'dam']) {
+      const p = a[which]
+      if (!p?.name || h[`${which}Id`] || has(`${which}Id`) || has(`${which}Name`)) continue
+      const inBook = find(p)
+      if (inBook && inBook.id !== h.id) m.changes.push({ field: `${which}Id`, label: which === 'sire' ? 'Sire (from a pedigree)' : 'Dam (from a pedigree)', from: h[`${which}Name`] ?? null, to: inBook.id, show: inBook.name })
+      else if (!inBook && !h[`${which}Name`]) m.changes.push({ field: `${which}Name`, label: which === 'sire' ? 'Sire (from a pedigree, not in book)' : 'Dam (from a pedigree, not in book)', from: null, to: p.name })
+    }
+  }
+
   // photos of parents / grandparents seen in each page's pedigree panel: fill horses in the book that have none
-  const touched = new Set(matched.map((m) => m.id))
+  const touched = new Set(matched.filter((m) => !m.row.photoOnly).map((m) => m.id))
   const seenPic = new Map()
   for (const rec of records) for (const a of rec.ancestorImages || []) {
     if (!a.imageUrl) continue
@@ -155,8 +182,10 @@ export function planGame(records, horses, lists = {}, player = null) {
     const h = hrId.startsWith('name:') ? byName.get(hrId.slice(5)) : byHr.get(hrId)
     if (!h || h.imageUrl || touched.has(h.id)) continue
     touched.add(h.id)
-    matched.push({ id: h.id, name: h.name, row: { photoOnly: true }, changes: [{ field: 'imageUrl', label: 'Photo (from a pedigree)', from: null, to: url, show: 'photo from the game' }] })
+    extra(h).changes.push({ field: 'imageUrl', label: 'Photo (from a pedigree)', from: null, to: url, show: 'photo from the game' })
   }
+  // drop ancestors that ended up with nothing to change
+  for (let i = matched.length - 1; i >= 0; i--) if (!matched[i].changes.length && matched[i].row.photoOnly) matched.splice(i, 1)
   const ownedNames = added.concat(matched.map((m) => m.row)).filter((r) => r.owned).map((r) => r.name)
   return { source: 'game', matched, added, ownedNames, warnings }
 }
@@ -193,7 +222,7 @@ export function newHorseFromGame(r, horses, makeId, now = new Date().toISOString
     id: makeId(), hrId: r.hrId, name: r.name, breed: r.breed, gender: r.gender,
     status: 'Alive', stable: r.owned === false ? 'Pedigree Only' : 'In My Stable',
     sireId: s.id, sireName: s.name, damId: d.id, damName: d.name,
-    birthdate: r.birthdate, coi: r.coi, showConfoBest: r.showConfoBest, showCompBest: r.showCompBest ?? null,
+    birthdate: r.birthdate, coi: r.coi, showConfoBest: r.showConfoBest, showCompBest: r.showCompBest ?? null, disciplines: r.disciplines ?? null,
     url: r.url, conformation: { ...r.conformation }, health: { ...r.health }, gpStats: { ...r.gpStats }, genetics: { ...r.genetics },
     createdAt: now,
   }, [], r, now)

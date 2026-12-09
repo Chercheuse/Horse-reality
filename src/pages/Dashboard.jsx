@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useRemembered } from '../lib/remember.js'
 import { GoalScatter, CoiByBreed, PeacockChart, breedColor } from '../components/charts.jsx'
 import { isInStable, usesStall, fmtNum, HR_DAYS_PER_YEAR, HEALTH, gpTargetFor } from '../lib/model.js'
 import { makeCoi } from '../lib/coi.js'
@@ -25,9 +26,9 @@ const SECTIONS = [['top', 'At a glance'], ['todo', 'Needs you'], ['goal', 'The g
 
 export default function Dashboard({ herd }) {
   const nav = useNavigate()
-  const [breed, setBreed] = useState('')
+  const [breed, setBreed] = useRemembered('dashboard.breed', '')
   const [todoFolded, setTodoFolded] = useState(() => localStorage.getItem('hb-fold-todo') === '1')
-  const [scope, setScope] = useState('stable')
+  const [scope, setScope] = useRemembered('dashboard.scope', 'stable')
   const coi = useMemo(() => makeCoi(herd.byId), [herd.byId])
   const { settings, lists, list, byId } = herd
 

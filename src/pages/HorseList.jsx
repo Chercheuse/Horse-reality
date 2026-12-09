@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Select from '../components/Select.jsx'
+import { useRemembered } from '../lib/remember.js'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Photo, Coi, Bar } from '../components/bits.jsx'
 import { fmtPct } from '../lib/model.js'
@@ -27,8 +28,8 @@ export default function HorseList({ herd }) {
   const bredBy = params.get('bredBy') || ''
   const coat = params.get('coat') || ''
   const minGp = Number(params.get('gp')) || 0
-  const [more, setMore] = useState(Boolean(stage || purpose || bredBy || coat || minGp))
-  const [sort, setSort] = useState(['name', 1])
+  const [more, setMore] = useRemembered('horses.more', Boolean(stage || purpose || bredBy || coat || minGp))
+  const [sort, setSort] = useRemembered('horses.sort', ['name', 1])
   const setP = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); if (k === 'stable' && !v) p.set('stable', ''); setParams(p, { replace: true }) }
 
   const rows = useMemo(() => {

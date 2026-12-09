@@ -1,3 +1,4 @@
+import { photosChanged } from '../useHerd.js'
 import { db, getKv, setKv, getSettings, patchSettings, DEFAULT_LISTS, newId } from './db.js'
 
 // One format for everything: the sheet migration, file backups and Drive backups.
@@ -30,6 +31,7 @@ export async function restoreBackup(b) {
     await setKv('goals', (b.goals || []).map((g) => ({ id: g.id || newId(), ...g })))
     await setKv('goalEntries', b.goalEntries || [])
   })
+  photosChanged()
 }
 
 export async function downloadBackup() {

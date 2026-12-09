@@ -53,7 +53,7 @@ export default function Welcome() {
         <div className="wl-card">
           <span className="wl-n">2</span>
           <h3>Keep it fresh from the game</h3>
-          <p>Add the Herd Book Sync extension, open any horse in Horse Reality, and its stats, genes, scores and photo wait here for you to approve.</p>
+          <p>Add the Herd Book extension, open any horse in Horse Reality, and its stats, genes, scores and photo wait here for you to approve.</p>
           <Link className="btn" to="/import">How the extension works</Link>
         </div>
         <div className="wl-card">

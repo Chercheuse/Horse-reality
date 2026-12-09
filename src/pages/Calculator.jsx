@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Select from '../components/Select.jsx'
+import { useRemembered } from '../lib/remember.js'
 import { Link, useSearchParams } from 'react-router-dom'
 import HorsePicker from '../components/HorsePicker.jsx'
 import { Photo, Coi } from '../components/bits.jsx'
@@ -20,7 +21,7 @@ export default function Calculator({ herd }) {
   const set = (k, id) => { const p = new URLSearchParams(params); id ? p.set(k, id) : p.delete(k); setParams(p, { replace: true }) }
   const coi = useMemo(() => makeCoi(herd.byId), [herd.byId])
 
-  const [f, setF] = useState({ breed: '', base: '', gene: '', minGp: '', where: '' })
+  const [f, setF] = useRemembered('calculator.filters', { breed: '', base: '', gene: '', minGp: '', where: '' })
   const upd = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value }))
   const fit = (h) => (!f.breed || h.breed === f.breed) && (!f.base || baseOf(h) === f.base) && (!f.gene || hasGene(h, f.gene))
     && (!f.minGp || (h.d.gp || 0) >= Number(f.minGp))

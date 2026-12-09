@@ -1,23 +1,24 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { applyTheme } from './lib/theme.js'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { savedView, saveView } from './lib/remember.js'
 import { useHerd } from './useHerd.js'
 import Dashboard from './pages/Dashboard.jsx'
-import HorseList from './pages/HorseList.jsx'
-import HorsePage from './pages/HorsePage.jsx'
-import Compare from './pages/Compare.jsx'
-import Colours from './pages/Colours.jsx'
-import StableCheck from './pages/StableCheck.jsx'
-import Calculator from './pages/Calculator.jsx'
-import Parents from './pages/Parents.jsx'
-import Bloodlines from './pages/Bloodlines.jsx'
-import GpLadder from './pages/GpLadder.jsx'
-import Progress from './pages/Progress.jsx'
-import Goals from './pages/Goals.jsx'
-import Sales from './pages/Sales.jsx'
-import Studs from './pages/Studs.jsx'
-import ImportPage from './pages/ImportPage.jsx'
-import BackupPage from './pages/BackupPage.jsx'
+const HorseList = lazy(() => import('./pages/HorseList.jsx'))
+const HorsePage = lazy(() => import('./pages/HorsePage.jsx'))
+const Compare = lazy(() => import('./pages/Compare.jsx'))
+const Colours = lazy(() => import('./pages/Colours.jsx'))
+const StableCheck = lazy(() => import('./pages/StableCheck.jsx'))
+const Calculator = lazy(() => import('./pages/Calculator.jsx'))
+const Parents = lazy(() => import('./pages/Parents.jsx'))
+const Bloodlines = lazy(() => import('./pages/Bloodlines.jsx'))
+const GpLadder = lazy(() => import('./pages/GpLadder.jsx'))
+const Progress = lazy(() => import('./pages/Progress.jsx'))
+const Goals = lazy(() => import('./pages/Goals.jsx'))
+const Sales = lazy(() => import('./pages/Sales.jsx'))
+const Studs = lazy(() => import('./pages/Studs.jsx'))
+const ImportPage = lazy(() => import('./pages/ImportPage.jsx'))
+const BackupPage = lazy(() => import('./pages/BackupPage.jsx'))
 import Welcome from './pages/Welcome.jsx'
 import BackupChip from './components/BackupChip.jsx'
 import { DialogHost } from './components/Dialog.jsx'
@@ -31,6 +32,14 @@ const NAV = [
   ['Your data', [['/import', 'Import from game', '⤓'], ['/backup', 'Backup & settings', '⚙']]],
 ]
 
+// once the app is idle, fetch every page's code in the background so later tab switches are instant
+if (typeof window !== 'undefined') {
+  const warm = () => { for (const f of [() => import('./pages/HorseList.jsx'), () => import('./pages/HorsePage.jsx'), () => import('./pages/Compare.jsx'), () => import('./pages/Colours.jsx'), () => import('./pages/Calculator.jsx'), () => import('./pages/Parents.jsx'), () => import('./pages/Bloodlines.jsx'), () => import('./pages/GpLadder.jsx'), () => import('./pages/Progress.jsx'), () => import('./pages/Goals.jsx'), () => import('./pages/Sales.jsx'), () => import('./pages/Studs.jsx'), () => import('./pages/ImportPage.jsx'), () => import('./pages/BackupPage.jsx'), () => import('./pages/StableCheck.jsx')]) f().catch(() => {}) }
+  ;(window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(warm)
+}
+
+const REMEMBER = ['/', '/horses', '/colours', '/compare', '/calculator', '/parents', '/bloodlines', '/ladder', '/progress', '/goals', '/sales', '/studs']
+
 export default function App() {
   const herd = useHerd()
   useGameInbox()
@@ -38,6 +47,19 @@ export default function App() {
   const loc = useLocation()
   // an empty herd shows the welcome, except on the pages that help her start
   const empty = !herd.loading && herd.horses.length === 0 && !['/import', '/new', '/backup'].includes(loc.pathname)
+  // each page reopens on its last view (picked horses, breed, …), even after the tab was closed.
+  // Arriving on a page with a bare address brings the saved one back; any change after that is saved.
+  const remembers = REMEMBER.includes(loc.pathname)
+  const prevPath = useRef(null)
+  const arriving = prevPath.current !== loc.pathname
+  const saved = remembers && arriving && !loc.search ? savedView(loc.pathname) : null
+  const restoreTo = saved && saved !== '?' ? saved : null
+  const ready = !herd.loading && !empty // only once the page itself is on screen
+  useEffect(() => {
+    if (!ready) return
+    prevPath.current = loc.pathname
+    if (remembers && !restoreTo) saveView(loc.pathname, loc.search || '?')
+  }, [loc.pathname, loc.search, ready]) // eslint-disable-line react-hooks/exhaustive-deps
   const [slim, setSlim] = useState(() => localStorage.getItem('hb-slim') === '1')
   const toggle = () => setSlim((v) => { localStorage.setItem('hb-slim', v ? '0' : '1'); return !v })
   return (
@@ -63,8 +85,8 @@ export default function App() {
         </nav>
       </aside>
       <main>
-        {herd.loading ? <p className="muted pad">Loading…</p> : empty ? <Welcome /> : (
-          <Routes>
+        {herd.loading ? <p className="muted pad">Loading…</p> : empty ? <Welcome /> : restoreTo ? <Navigate replace to={loc.pathname + restoreTo} /> : (
+          <Suspense fallback={<p className="muted pad">Opening…</p>}><Routes>
             <Route path="/" element={<Dashboard herd={herd} />} />
             <Route path="/horses" element={<HorseList herd={herd} />} />
             <Route path="/horse/:id" element={<HorsePage key="horse" herd={herd} />} />
@@ -83,7 +105,7 @@ export default function App() {
             <Route path="/import" element={<ImportPage herd={herd} />} />
             <Route path="/backup" element={<BackupPage herd={herd} />} />
             <Route path="*" element={<div className="card" style={{ maxWidth: 520 }}><h1 style={{ marginTop: 0 }}>Page not found</h1><p className="muted">This address isn't part of the herd book.</p><Link className="btn primary" to="/">Back to the dashboard</Link></div>} />
-          </Routes>
+          </Routes></Suspense>
         )}
       </main>
     </div>
