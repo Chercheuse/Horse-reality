@@ -1929,3 +1929,6 @@ img.ped-game { object-fit: contain; background: var(--accent-soft); }
 .gcar-btn:hover { background: var(--tint); }
 @media (max-width: 1100px) { .gene-carousel { grid-auto-columns: calc((100% - 12px) / 2); } }
 @media (max-width: 700px) { .gene-carousel { grid-auto-columns: 85%; } }
+.ml-head { display: grid; grid-template-rows: 22px 17px; row-gap: 2px; margin-bottom: 4px; min-width: 0; }
+.ml-head h3 { margin: 0; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-head .num { font-size: 12px; line-height: 17px; white-space: nowrap; }

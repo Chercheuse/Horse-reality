@@ -314,9 +314,9 @@ export function MiniLine({ points, title, fmt = (v) => v, color = '#257de0', hei
   const gid = 'g' + String(title).replace(/[^a-z0-9]/gi, '')
   return (
     <div className="miniline">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h3 style={{ margin: 0 }}>{title}</h3>
-        <span className="num" style={{ fontSize: 12, color: good ? 'var(--good-ink)' : 'var(--bad)' }}>{up ? '▲' : '▼'} {fmt(Math.abs(last - first))} since Gen {pts[0].x}</span>
+      <div className="ml-head">
+        <h3 title={title}>{title}</h3>
+        <span className="num" style={{ color: good ? 'var(--good-ink)' : 'var(--bad)' }}>{up ? '▲' : '▼'} {fmt(Math.abs(last - first))} since Gen {pts[0].x}</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" onMouseLeave={() => setHi(null)}
         onMouseMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); const fx = ((e.clientX - b.left) / b.width) * W; setHi(Math.max(0, Math.min(pts.length - 1, Math.round(((fx - m.l) / (W - m.l - m.r)) * (pts.length - 1))))) }}>
