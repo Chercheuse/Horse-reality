@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { GP_STATS } from '../lib/model.js'
+import { FloatTip } from './viz.jsx'
 
 // Ten GP sub-stats on a radar. Series colours: fixed categorical order.
 export const SERIES = ['#257de0', '#f47230', '#00b894', '#6a4ce2']
@@ -62,7 +63,7 @@ export default function Radar({ series, size = 360, min = 0, max = 100, legend =
         <text x={c + 3} y={c - r * 0.5 - 2} fontSize="9" fill="#aaa">{Math.round(min + 0.5 * (max - min))}</text>
         <text x={c + 3} y={c - r - 2} fontSize="9" fill="#aaa">{max}</text>
       </svg>
-      {tip && <div className="tooltip" style={{ left: tip.x + 12, top: tip.y + 12 }}>{tip.text}</div>}
+      {tip && <FloatTip x={tip.x} y={tip.y}>{tip.text}</FloatTip>}
     </div>
   )
 }

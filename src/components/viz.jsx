@@ -4,19 +4,34 @@
 // magnitude, status colours only for good/bad states (always with a label).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 
 export const CAT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
 export const SEQ = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#257de0', '#1b64be', '#0f4a96', '#0e3d7e']
 export const OTHER = '#a7a29a'
 const GRID = '#ece6dc', AXIS = '#c9c1b4', TXT = '#5d6671'
 
+// Drawn on <body>: a card that lifts with a transform would otherwise become the
+// tooltip's frame and push it far from the pointer. Flips to stay in the window.
+export function FloatTip({ x, y, children }) {
+  const ref = useRef(null)
+  const [pos, setPos] = useState({ left: x + 14, top: y + 14 })
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return
+    const w = el.offsetWidth, h = el.offsetHeight, W = window.innerWidth, H = window.innerHeight
+    setPos({
+      left: x + 14 + w > W - 8 ? Math.max(8, x - 14 - w) : x + 14,
+      top: y + 14 + h > H - 8 ? Math.max(8, y - 14 - h) : y + 14,
+    })
+  }, [x, y, children])
+  return createPortal(<div ref={ref} className="tooltip" style={pos}>{children}</div>, document.body)
+}
+
 export function useTip() {
   const [tip, setTip] = useState(null)
   const show = (e, content) => setTip({ x: e.clientX, y: e.clientY, content })
   const hide = () => setTip(null)
-  const el = tip && (
-    <div className="tooltip" style={{ left: Math.min(tip.x + 14, window.innerWidth - 270), top: tip.y + 14 }}>{tip.content}</div>
-  )
+  const el = tip && <FloatTip x={tip.x} y={tip.y}>{tip.content}</FloatTip>
   return [el, show, hide]
 }
 

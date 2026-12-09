@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fmtPct, HR_DAYS_PER_YEAR } from '../lib/model.js'
 import { Photo } from './bits.jsx'
+import { FloatTip } from './viz.jsx'
 
 // Breed colours: fixed order (reference palette slots 1-3 validate all-pairs for
 // scatter). Colour follows the breed, never its rank.
@@ -10,7 +11,7 @@ export const breedColor = (breeds, b) => BREED_COLORS[breeds.indexOf(b)] || '#8a
 
 function Tip({ tip }) {
   if (!tip) return null
-  return <div className="tooltip" style={{ left: tip.x + 14, top: tip.y + 14 }}>{tip.content}</div>
+  return <FloatTip x={tip.x} y={tip.y}>{tip.content}</FloatTip>
 }
 
 /** One dot per horse: when it was born (x) vs how close it is to the goal (y).
