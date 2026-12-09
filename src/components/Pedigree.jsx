@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ancestors, repeatedAncestors, pathLabel } from '../lib/coi.js'
-import { Photo } from './bits.jsx'
+import { Photo, gameSrc } from './bits.jsx'
 
 // Four generations drawn like the game's pedigree panel (horse | parents |
 // grandparents | great-grandparents), then every deeper ancestor that is
@@ -37,7 +37,7 @@ function walk(byId, horse, path) {
 function Box({ s, rel, repeated, tone }) {
   if (!s.known) return <div className="ped-box unknown"><div className="ped-txt"><b>Unknown</b><span className="rel">{rel}</span></div></div>
   if (s.outside) {
-    const inner = <>{s.imageUrl ? <img className="thumb ped-pic ped-game" src={s.imageUrl} alt="" loading="lazy" /> : <div className="thumb ped-pic" aria-hidden="true" />}<div className="ped-txt"><b>{s.name}</b><span className="rel">{rel} · not in your herd book{s.hrId ? ' · game ↗' : ''}</span></div></>
+    const inner = <>{s.imageUrl ? <img className="thumb ped-pic ped-game" {...gameSrc(s.imageUrl, 'thumb')} alt="" loading="lazy" decoding="async" /> : <div className="thumb ped-pic" aria-hidden="true" />}<div className="ped-txt"><b>{s.name}</b><span className="rel">{rel} · not in your herd book{s.hrId ? ' · game ↗' : ''}</span></div></>
     return s.hrId ? <a className={`ped-box ${tone} outside`} href={`https://www.horsereality.com/horses/${s.hrId}/`} target="_blank" rel="noreferrer">{inner}</a> : <div className="ped-box">{inner}</div>
   }
   const h = s.horse

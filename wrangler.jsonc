@@ -1,10 +1,14 @@
 {
-  // Cloudflare Workers "static assets": no server code, just the Vite build.
-  // `npm run deploy` builds and uploads ./dist.
+  // Cloudflare Worker: the Vite build in ./dist, plus worker.js, which only
+  // handles game pictures under /gimg/ and hands every other request to the files.
+  // `npm run deploy` builds and uploads.
   "name": "herd-book",
+  "main": "worker.js",
   "compatibility_date": "2025-01-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
   }
 }

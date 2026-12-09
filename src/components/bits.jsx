@@ -9,11 +9,28 @@ export function Grade({ value }) {
   return <span className={`pill ${GRADE_CLASS[value] || ''}`}>{value}</span>
 }
 
+// The game serves every horse picture in three sizes: small 150px (~20 KB),
+// medium 250px (~45 KB) and large 550px (~165 KB). Ask for the size the box needs.
+const GAME_IMG = /^(https:\/\/horse-img\.horsereality\.com\/)(small|medium|large)\//
+// Served through the herd book's own /gimg/ address, so the picture store
+// (public/img-sw.js) can keep a copy and show it instantly next time.
+export function gameImg(url, size) {
+  return typeof url === 'string' && GAME_IMG.test(url) ? url.replace(GAME_IMG, `/gimg/${size}/`) : url
+}
+const BIG = /\b(bigphoto|cmpphoto|sc-img|scan-img|tc-img|wb-img)\b/
+const TINY = /\b(thumb|pc-foal|pp-fimg)\b/
+export function gameSrc(url, className = '') {
+  if (!GAME_IMG.test(url || '')) return { src: url }
+  if (BIG.test(className)) return { src: gameImg(url, 'large') }
+  const [one, two] = TINY.test(className) ? ['small', 'medium'] : ['medium', 'large']
+  return { src: gameImg(url, one), srcSet: `${gameImg(url, one)} 1x, ${gameImg(url, two)} 2x` }
+}
+
 export function Photo({ horse, className = 'thumb', alt = '' }) {
   const stored = usePhoto(horse?.id)
   const src = stored || horse?.imageUrl
   if (!src) return <div className={className} aria-hidden="true" />
-  return <img className={`${className} hphoto`} src={src} alt={alt} loading="lazy" />
+  return <img className={`${className} hphoto`} {...(stored ? { src } : gameSrc(src, className))} alt={alt} loading="lazy" decoding="async" />
 }
 
 /** COI with a status dot + words, never colour alone. Value is a percentage. */

@@ -18,3 +18,8 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>,
 )
+
+// The picture store: keeps copies of game pictures only (see public/img-sw.js).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/img-sw.js').catch(() => {}))
+}
