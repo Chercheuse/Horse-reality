@@ -11,10 +11,23 @@ const COLS = [
   ['vg', 'VG', 'r'], ['exc', 'Health', 'r'], ['progress', 'To goal'], ['coi', 'COI'],
   ['showConfoBest', 'Confo show', 'r'], ['showCompBest', 'Comp show', 'r'], ['stable', 'Stable'],
 ]
+const num = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v))
 const val = (h, k) => {
   if (['age', 'gp', 'vg', 'exc', 'progress'].includes(k)) return h.d[k]
+  if (k === 'coi' || k === 'showConfoBest' || k === 'showCompBest') return num(h[k])
+  if (k === 'confoNow') return num(h.scores?.confo?.high)
+  if (k === 'btNow') return num(h.scores?.bt?.high)
+  if (k === 'discBest') { const v = Object.values(h.disciplines || {}).map((x) => x.score).filter((x) => x != null); return v.length ? Math.max(...v) : null }
   return h[k]
 }
+
+// sort fields shown above the cards: [key, label, default direction]
+const SORTS = [
+  ['name', 'Name', 1], ['gp', 'GP', -1], ['vg', 'VG traits', -1], ['exc', 'EXC health', -1],
+  ['showConfoBest', '🏅 Best confo show', -1], ['showCompBest', '🏆 Best competition', -1],
+  ['confoNow', 'Confo score (game)', -1], ['btNow', 'BT score (game)', -1], ['discBest', 'Best discipline', -1],
+  ['coi', 'COI', 1], ['progress', 'To the goal', -1], ['age', 'Age', 1],
+]
 
 export default function HorseList({ herd }) {
   const [params, setParams] = useSearchParams()
@@ -70,6 +83,12 @@ export default function HorseList({ herd }) {
           <option value="">Mares & stallions</option>
           {herd.lists.genders.map((s) => <option key={s}>{s}</option>)}
         </Select>
+        <span className="sortby">
+          <Select value={sort[0]} onChange={(e) => { const f = SORTS.find(([k]) => k === e.target.value) || SORTS[0]; setSort([f[0], f[2]]) }} aria-label="Sort by">
+            {SORTS.map(([k, l]) => <option key={k} value={k}>Sort: {l}</option>)}
+          </Select>
+          <button type="button" className="btn small sortdir" onClick={() => setSort(([k, d]) => [k, -d])} title={sort[1] === 1 ? 'Lowest / A first — click for highest first' : 'Highest / Z first — click for lowest first'}>{sort[1] === 1 ? '↑' : '↓'}</button>
+        </span>
         <button className={`btn small ${more ? 'on' : ''}`} onClick={() => setMore(!more)}>{more ? '− Fewer filters' : '+ More filters'}</button>
         <div className="seg" style={{ marginLeft: 'auto' }}>
           {[['cards', '▦ Cards'], ['table', '☰ Table'], ['colours', '◐ By colour']].map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setP('view', k === 'cards' ? '' : k)}>{l}</button>)}
@@ -82,9 +101,6 @@ export default function HorseList({ herd }) {
           <input placeholder="Coat colour contains…" value={coat} onChange={(e) => setP('coat', e.target.value)} />
           <Select value={purpose} onChange={(e) => setP('purpose', e.target.value)}><option value="">Any purpose</option>{herd.lists.purposes.map((x) => <option key={x}>{x}</option>)}</Select>
           <Select value={bredBy} onChange={(e) => setP('bredBy', e.target.value)}><option value="">Bred by anyone</option>{herd.lists.bredBy.map((x) => <option key={x}>{x}</option>)}</Select>
-          <Select value={sort[0] + '|' + sort[1]} onChange={(e) => { const [k, d] = e.target.value.split('|'); setSort([k, Number(d)]) }}>
-            {[['name|1', 'Sort: name'], ['gp|-1', 'Sort: GP, best first'], ['progress|-1', 'Sort: closest to goal'], ['vg|-1', 'Sort: most VG'], ['age|1', 'Sort: youngest'], ['age|-1', 'Sort: oldest']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </Select>
           <button className="btn small" onClick={() => setParams(view === 'cards' ? {} : { view }, { replace: true })}>Clear</button>
         </div>
       )}

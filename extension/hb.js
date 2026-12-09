@@ -18,7 +18,7 @@
     if (e.data.type === 'stored') {
       const { queue = {} } = await store.get('queue')
       for (const id of e.data.ids || []) delete queue[id]
-      await store.set({ queue })
+      await store.set({ queue, queueCount: Object.keys(queue).length })
     }
   })
   chrome.storage.onChanged.addListener((ch) => { if (ch.queue || ch.stableList) offer() })

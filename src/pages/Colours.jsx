@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useRemembered } from '../lib/remember.js'
 import Select from '../components/Select.jsx'
@@ -40,6 +40,7 @@ function Gt({ k, gt, onClick, on }) {
 
 export default function Colours({ herd }) {
   const [params, setParams] = useSearchParams()
+  const geneRail = useRef(null)
   const [breed, setBreed] = useRemembered('colours.breed', '')
   const [scope, setScope] = useRemembered('colours.scope', 'stable')
   const [q, setQ] = useRemembered('colours.q', '')
@@ -156,8 +157,8 @@ export default function Colours({ herd }) {
                   <Link key={h.id} to={`/horse/${h.id}`} className="ut-row">
                     <Photo horse={h} />
                     <span className="ut-name"><b>{h.name}</b><small className="muted">{h.breed || '—'} · {h.gender === 'Mare' ? '♀' : '♂'}{h.d.age != null ? ` · ${Math.floor(h.d.age)} yrs` : ''}</small></span>
+                    {h.hrId ? <button type="button" className="ut-game" onClick={(e) => { e.preventDefault(); e.stopPropagation(); window.open(h.url || `https://www.horsereality.com/horses/${h.hrId}/`, '_blank', 'noopener') }} title="Open in Horse Reality: with the herd book extension on, its lab results come in to Import">game ↗</button> : <span />}
                     <span className="ut-gp"><b>{h.d.gp ?? '—'}</b><small className="muted">GP</small></span>
-                    {h.hrId && <a className="ut-game" href={h.url || `https://www.horsereality.com/horses/${h.hrId}/`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title="Open in Horse Reality: with the Herd Book extension on, its lab results come in to Import">game ↗</a>}
                   </Link>
                 ))}
               </div>
@@ -168,12 +169,12 @@ export default function Colours({ herd }) {
 
       <h2 className="section-title">Gene by gene</h2>
       <p className="muted" style={{ marginTop: -4, fontSize: 13 }}>How many colour-tested horses have each result. Darker = two copies, lighter = carries one, grey = none. Click a row to list those horses below.</p>
-      {GROUPS.map(([title, keys]) => (
-        <div key={title} className="genegroup">
-          <div className="gg-title">{title}</div>
-          <div className="genegrid">
-            {keys.map((ks) => (
+      <div className="gene-carousel-wrap">
+        <button type="button" className="gcar-btn prev" aria-label="Scroll back" onClick={() => geneRail.current?.scrollBy({ left: -geneRail.current.clientWidth * 0.9, behavior: 'smooth' })}>‹</button>
+        <div className="gene-carousel" ref={geneRail}>
+          {GROUPS.flatMap(([title, keys]) => keys.map((ks) => (
               <div key={ks[0]} className={`card gene-card ${ks.some((k) => want[k]) ? 'on' : ''}`} style={{ '--lc': LOCUS_COL[ks[0]] }}>
+                <div className="gc-group">{title}</div>
                 {ks.map((k, j) => {
                   const { label, list, n } = loci.find((l) => l.k === k)
                   const max = Math.max(1, ...list.map(([, c]) => c))
@@ -198,10 +199,10 @@ export default function Colours({ herd }) {
                   )
                 })}
               </div>
-            ))}
-          </div>
+          )))}
         </div>
-      ))}
+        <button type="button" className="gcar-btn next" aria-label="Scroll on" onClick={() => geneRail.current?.scrollBy({ left: geneRail.current.clientWidth * 0.9, behavior: 'smooth' })}>›</button>
+      </div>
 
       <h2 className="section-title">The whole herd</h2>
       <div className="card cfilters">

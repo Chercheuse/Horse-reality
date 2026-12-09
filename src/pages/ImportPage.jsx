@@ -26,8 +26,10 @@ export default function ImportPage({ herd }) {
   }
   const reviewGame = () => {
     setDone(null); setFile(`${herd.inbox.length} horse${herd.inbox.length > 1 ? 's' : ''} from the game`)
-    setPlan(planGame(herd.inbox, herd.horses, herd.lists, herd.settings.playerName))
-    setSkip(new Set())
+    const pl = planGame(herd.inbox, herd.horses, herd.lists, herd.settings.playerName)
+    setPlan(pl)
+    // horses she only looked at (no link to the herd) start unticked
+    setSkip(new Set(pl.added.filter((r) => !r.related).map((r) => `new|${r.name}`)))
   }
   const discardInbox = async () => {
     if (await ask({ title: `Discard ${herd.inbox.length} waiting horse${herd.inbox.length > 1 ? 's' : ''}?`, message: 'They came from the extension and have not been applied. You can send them again from the game.', ok: 'Discard', danger: true })) await removeFromInbox(herd.inbox.map((r) => r.hrId))
@@ -65,7 +67,7 @@ export default function ImportPage({ herd }) {
     <div>
       <div className="page-head"><div><h1>Import from the game</h1><p className="muted">Bring horses in from Horse Reality instead of typing them. You see every change before anything is saved.</p></div></div>
 
-      <div className="ways">
+      <div className="ways one">
         <div className={`card way ${herd.inbox.length ? 'hot' : ''}`}>
           <div className="way-top"><span className="way-ico">♞</span><div><h3>Herd book extension</h3><p>One click on a horse page in the game. Reads GP stats, conformation, health, genes, COI, birth date and both parents.</p></div></div>
           {herd.inbox.length > 0 ? (
@@ -98,14 +100,6 @@ export default function ImportPage({ herd }) {
             <p className="muted">It only reads the horse page you are looking at. It never logs in, never clicks anything else in the game, and never sends anything to the game.</p>
           </details>
         </div>
-        <div className="card way">
-          <div className="way-top"><span className="way-ico">⤓</span><div><h3>HRToolkit file</h3><p>For many horses at once: the HRToolkit extension's Estate Database export.</p></div></div>
-          <ol className="way-steps">
-            <li>Open each horse's page once in the game — HRToolkit saves it.</li>
-            <li>In HRToolkit open the Estate Database and click <i>Export CSV</i>.</li>
-            <li>Drop the file below.</li>
-          </ol>
-        </div>
       </div>
 
       {done && (
@@ -115,14 +109,6 @@ export default function ImportPage({ herd }) {
         </div>
       )}
 
-      <label className={`dropzone ${drag ? 'drag' : ''}`}
-        onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
-        onDrop={(e) => { e.preventDefault(); setDrag(false); read(e.dataTransfer.files[0]) }}>
-        <input type="file" accept=".csv,text/csv" hidden onChange={(e) => read(e.target.files[0])} />
-        <span className="dz-ico">⤓</span>
-        <b>{file ? `Loaded: ${file}` : 'Drop the HRToolkit CSV here'}</b>
-        <span className="muted">or click to choose the file</span>
-      </label>
 
       {plan && (
         <>
@@ -164,12 +150,14 @@ export default function ImportPage({ herd }) {
             <div className="card">
               <h3>New horses ({plan.added.length})</h3>
               <label className="check" style={{ marginBottom: 8 }}><input type="checkbox" checked={addNew} onChange={(e) => setAddNew(e.target.checked)} /> Add new horses to the herd book</label>
+              {plan.source === 'game' && plan.added.some((r) => !r.related) && <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Horses with no link to your herd (not yours, not bred by you, not a parent, foal or ancestor of your horses) start unticked. They leave the waiting list when you press Apply.</p>}
               {plan.added.map((r) => {
                 const k = `new|${r.name}`
                 return (
                   <label key={k} className={`imp-change ${skip.has(k) || !addNew ? 'off' : ''}`}>
                     <input type="checkbox" disabled={!addNew} checked={!skip.has(k)} onChange={() => toggle(k)} />
-                    <span className="imp-label"><b>{r.name}</b><br /><span className="muted">{r.breed || '?'} · {r.gender || '?'} · {r.owned ? 'yours → In My Stable' : 'not yours → Pedigree Only'}</span></span>
+                    <span className="imp-label"><b>{r.name}</b><br /><span className="muted">{r.breed || '?'} · {r.gender || '?'} · {r.owned ? 'yours → In My Stable' : 'not yours → Pedigree Only'}</span>
+                      {plan.source === 'game' && <><br />{r.related ? <span className="rel-yes">✓ {r.related}</span> : <span className="rel-no">Not related to your herd — you only looked at it. Left out unless you tick it.</span>}</>}</span>
                   </label>
                 )
               })}

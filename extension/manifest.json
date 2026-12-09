@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "✦ Starspyro’s herd book",
-  "version": "1.5.0",
+  "version": "1.6.1",
   "description": "Brings your Horse Reality horses into ✦ Starspyro’s herd book: open a horse in the game and its stats, genes, pedigree and photo wait in Import for you to review.",
   "permissions": [
     "storage"

@@ -33,6 +33,8 @@
   const say = (t) => { $('.msg').textContent = t }
 
   async function waiting() {
+    const { queueCount } = await store.get('queueCount')
+    if (typeof queueCount === 'number') return queueCount
     const { queue = {} } = await store.get('queue')
     return Object.keys(queue).length
   }
@@ -48,8 +50,8 @@
       const rec = await window.__herdBookCapture()
       const { queue = {} } = await store.get('queue')
       queue[rec.hrId] = rec
-      await store.set({ queue })
       const n = Object.keys(queue).length
+      await store.set({ queue, queueCount: n })
       say(`✓ Saved ${rec.name}. ${n} waiting — open the herd book to review.`)
     } catch (e) {
       say(`Could not read this page: ${e.message}`)

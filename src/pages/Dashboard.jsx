@@ -176,7 +176,7 @@ export default function Dashboard({ herd }) {
           <Pips v={avg(excs)} of={6} color="#0aac23" /><div className="kpi-sub">{view.filter((h) => h.d.exc === 6).length} horses with 6/6</div>
         </Kpi>
         <Kpi icon="★" label="To the goal" value={progs.length ? `${Math.round(avg(progs) * 100)}%` : '—'} to="/goals">
-          <div className="kpi-bar"><i style={{ width: `${(avg(progs) || 0) * 100}%` }} /></div><div className="kpi-sub">{perfect.length} perfect bod{perfect.length === 1 ? 'y' : 'ies'} (12 VG + 6 Exc)</div>
+          <div className="kpi-bar"><i style={{ width: `${(avg(progs) || 0) * 100}%` }} /></div><div className="kpi-sub">{perfect.length} with 12 VG + 6 Exc</div>
         </Kpi>
         <Kpi icon="⚭" label="Avg COI" value={cois.length ? `${avg(cois.map((c) => c.v)).toFixed(2)}%` : '—'} tone={highCoi.length ? 'bad' : ''}>
           <div className="kpi-sub">{highCoi.length ? <span className="status st-bad">{highCoi.length} at {settings.coiHigh}% or more</span> : `${cois.length} of ${view.length} known · none high`}</div>
@@ -415,7 +415,7 @@ function Split({ a, b }) {
   return (
     <>
       <div className="sb"><span style={{ width: `${(a / t) * 100}%`, background: '#ee7fac' }} /><span style={{ width: `${(b / t) * 100}%`, background: '#257de0' }} /></div>
-      <div className="kpi-sub"><span style={{ color: '#b0406d' }}>♀ {a} mares</span> · <span style={{ color: '#1b64be' }}>♂ {b} stallions</span></div>
+      <div className="kpi-sub" title={`${a} mares · ${b} stallions`}><span style={{ color: '#b0406d' }}>♀ {a} mares</span> · <span style={{ color: '#1b64be' }}>♂ {b} stallions</span></div>
     </>
   )
 }

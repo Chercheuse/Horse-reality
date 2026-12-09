@@ -147,14 +147,28 @@ export default function HorsePage({ herd, isNew }) {
           })()}
           {horse.disciplines && Object.keys(horse.disciplines).length > 0 && (
             <>
-              <h2 style={{ marginTop: 18 }}>Discipline scores <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>from the game · bar = % of the best possible</span></h2>
+              <h2 style={{ marginTop: 18 }}>Discipline scores <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>from the game</span></h2>
               {Object.entries(horse.disciplines).sort((a, b) => b[1].pct - a[1].pct).map(([name, x]) => (
-                <div className="statbar" key={name} title={`${name}: ${x.score} points, ${x.pct}%${x.low != null ? ` · expected ${x.low}–${x.high}` : ''}`}>
+                <div className="statbar discbar" key={name} title={`${name}: ${x.score} points, ${x.pct}%${x.low != null ? ` · expected ${x.low}–${x.high}` : ''}`}>
                   <span>{name}</span>
                   <span className="track"><span className="fill" style={{ display: 'block', width: `${Math.min(100, x.pct)}%` }} /></span>
-                  <span className="num" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{x.score} <small className="muted">{x.pct}%{x.low != null ? ` · ${x.low}–${x.high}` : ''}</small></span>
+                  <span className="num" style={{ textAlign: 'right' }}>{x.score}</span>
+                  <small className="muted disc-sub">{x.pct}% of best{x.low != null ? ` · expected ${x.low}–${x.high}` : ''}</small>
                 </div>
               ))}
+            </>
+          )}
+          {(horse.passport || horse.scores || horse.achievements) && (
+            <>
+              <h2 style={{ marginTop: 18 }}>From the game <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>passport, show scores and prizes</span></h2>
+              <dl className="gamefacts">
+                {[['Tagline', horse.passport?.tagline], ['Height', horse.passport?.height], ['Registry', horse.passport?.registry], ['Location', horse.passport?.location], ['Training', horse.passport?.training], ['Predicates', horse.passport?.predicates]]
+                  .filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                {horse.scores?.confo && <div><dt>Confo now</dt><dd>{horse.scores.confo.high ?? '—'} high · {horse.scores.confo.low ?? '—'} low{horse.scores.confo.gap != null ? ` · gap ${horse.scores.confo.gap}` : ''}</dd></div>}
+                {horse.scores?.bt && <div><dt>BT now</dt><dd>{horse.scores.bt.high ?? '—'} high · {horse.scores.bt.low ?? '—'} low</dd></div>}
+                {horse.scores?.allTime && (horse.scores.allTime.confoHigh != null || horse.scores.allTime.btHigh != null) && <div><dt>All-time</dt><dd>Confo {horse.scores.allTime.confoHigh ?? '—'} / {horse.scores.allTime.confoLow ?? '—'} · BT {horse.scores.allTime.btHigh ?? '—'} / {horse.scores.allTime.btLow ?? '—'}</dd></div>}
+                {horse.achievements && <div><dt>Prizes</dt><dd>{Object.entries(horse.achievements).filter(([, v]) => v).map(([k, v]) => `${v}× ${k}`).join(' · ') || 'none yet'}</dd></div>}
+              </dl>
             </>
           )}
           {!horse.disciplines && horse.toolkit?.disciplines && Object.keys(horse.toolkit.disciplines).length > 0 && (

@@ -7,7 +7,20 @@ import { Photo } from './bits.jsx'
 // actually known, in plain words. Ancestors that appear twice are marked:
 // they are what makes a COI above zero.
 
-function slot(byId, horse, path) {
+function slot(byId, horse, path, byHr) {
+  const found = walk(byId, horse, path)
+  if (found.known && !found.outside) return found
+  // not traceable through the herd book: use the game's own pedigree panel, read by the extension
+  const g = horse.gamePedigree?.[path]
+  if (g?.name) {
+    const inBook = g.hrId && byHr?.get(String(g.hrId))
+    if (inBook) return { known: true, horse: inBook }
+    return { known: true, name: g.name, outside: true, imageUrl: g.imageUrl, hrId: g.hrId }
+  }
+  return found
+}
+
+function walk(byId, horse, path) {
   let h = horse
   for (let i = 0; i < path.length; i++) {
     const c = path[i]
@@ -23,7 +36,10 @@ function slot(byId, horse, path) {
 
 function Box({ s, rel, repeated, tone }) {
   if (!s.known) return <div className="ped-box unknown"><div className="ped-txt"><b>Unknown</b><span className="rel">{rel}</span></div></div>
-  if (s.outside) return <div className="ped-box"><div className="thumb ped-pic" aria-hidden="true" /><div className="ped-txt"><b>{s.name}</b><span className="rel">{rel} · not in your herd book</span></div></div>
+  if (s.outside) {
+    const inner = <>{s.imageUrl ? <img className="thumb ped-pic ped-game" src={s.imageUrl} alt="" loading="lazy" /> : <div className="thumb ped-pic" aria-hidden="true" />}<div className="ped-txt"><b>{s.name}</b><span className="rel">{rel} · not in your herd book{s.hrId ? ' · game ↗' : ''}</span></div></>
+    return s.hrId ? <a className={`ped-box ${tone} outside`} href={`https://www.horsereality.com/horses/${s.hrId}/`} target="_blank" rel="noreferrer">{inner}</a> : <div className="ped-box">{inner}</div>
+  }
   const h = s.horse
   const rep = repeated.has(h.id)
   return (
@@ -40,6 +56,7 @@ function Box({ s, rel, repeated, tone }) {
 
 export default function Pedigree({ herd, horse }) {
   const { byId } = herd
+  const byHr = new Map((herd.list || []).filter((h) => h.hrId).map((h) => [String(h.hrId), h]))
   const repeated = repeatedAncestors(byId, horse.id, 8)
   const col = (len) => {
     const paths = []
@@ -59,7 +76,7 @@ export default function Pedigree({ herd, horse }) {
         {[1, 2, 3].map((len) => (
           <div className={`ped-col pg${len}`} key={len} style={{ gridTemplateRows: `repeat(${2 ** len}, 1fr)` }}>
             {col(len).map((p) => (
-              <Box key={p} s={slot(byId, horse, p)} rel={pathLabel(p)} repeated={repeated} tone={p.endsWith('S') ? 'sire' : 'dam'} />
+              <Box key={p} s={slot(byId, horse, p, byHr)} rel={pathLabel(p)} repeated={repeated} tone={p.endsWith('S') ? 'sire' : 'dam'} />
             ))}
           </div>
         ))}
@@ -82,7 +99,7 @@ export default function Pedigree({ herd, horse }) {
       {deeper.length === 0 ? <p className="muted">None recorded beyond the great-grandparents.</p> : (
         <div className="further">
           {['SS', 'SD', 'DS', 'DD'].map((gp) => {
-            const g = slot(byId, horse, gp)
+            const g = slot(byId, horse, gp, byHr)
             const mine = deeper.filter((a) => a.path.startsWith(gp)).sort((x, y) => x.path.length - y.path.length || x.path.localeCompare(y.path))
             if (!mine.length) return null
             const byGen = {}

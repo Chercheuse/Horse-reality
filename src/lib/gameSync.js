@@ -91,6 +91,29 @@ export function readGameHorse(rec, breeds = []) {
     dam: rec.dam?.name ? { hrId: str(rec.dam.hrId), name: str(rec.dam.name) } : null,
     imageUrl: str(rec.imageUrl), capturedAt: rec.capturedAt || null,
     disciplines: rec.disciplines && Object.keys(rec.disciplines).length ? rec.disciplines : null,
+    passport: passportOf(rec),
+    pedTree: rec.pedTree && Object.keys(rec.pedTree).length ? rec.pedTree : null,
+    scores: rec.scores && (rec.scores.bt || rec.scores.confo) ? { bt: rec.scores.bt || null, confo: rec.scores.confo || null } : null,
+    achievements: rec.achievements && Object.values(rec.achievements).some((v) => v > 0) ? rec.achievements : null,
+  }
+}
+
+// the Info tab's passport facts, when the page gave any
+function passportOf(rec) {
+  const out = {}
+  for (const k of ['tagline', 'height', 'registry', 'location', 'training', 'predicates']) { const v = str(rec[k]); if (v && !/undefined|^[-–]$/.test(v)) out[k] = v }
+  return Object.keys(out).length ? out : null
+}
+
+// current show scores plus the all-time high and low the herd book has seen across imports
+export function mergeScores(prev, cur) {
+  if (!cur) return prev || null
+  const a = prev?.allTime || {}
+  const hi = (x, y) => (x == null ? y ?? null : y == null ? x : Math.max(x, y))
+  const lo = (x, y) => (x == null ? y ?? null : y == null ? x : Math.min(x, y))
+  return {
+    bt: cur.bt, confo: cur.confo,
+    allTime: { confoHigh: hi(a.confoHigh, cur.confo?.high), confoLow: lo(a.confoLow, cur.confo?.low), btHigh: hi(a.btHigh, cur.bt?.high), btLow: lo(a.btLow, cur.bt?.low) },
   }
 }
 
@@ -131,6 +154,26 @@ export function planGame(records, horses, lists = {}, player = null) {
     if (r.disciplines && JSON.stringify(r.disciplines) !== JSON.stringify(h.disciplines || null)) {
       add('disciplines', 'Discipline scores', h.disciplines ? 'older scores' : null, r.disciplines)
       changes[changes.length - 1].show = Object.entries(r.disciplines).map(([d, v]) => `${d} ${v.score}`).join(' · ')
+    }
+    const J = (v) => JSON.stringify(v ?? null)
+    if (r.passport && J(r.passport) !== J(h.passport)) {
+      add('passport', 'Passport (height, tagline, training…)', h.passport ? 'older' : null, r.passport)
+      changes[changes.length - 1].show = Object.values(r.passport).join(' · ')
+    }
+    if (r.pedTree && J(r.pedTree) !== J(h.gamePedigree)) {
+      add('gamePedigree', 'Pedigree from the game', h.gamePedigree ? 'older' : null, r.pedTree)
+      changes[changes.length - 1].show = `${Object.keys(r.pedTree).length} ancestors with pictures`
+    }
+    if (r.scores) {
+      const sc = mergeScores(h.scores, r.scores)
+      if (J(sc) !== J(h.scores)) {
+        add('scores', 'Show scores (BT, Confo)', h.scores ? 'older' : null, sc)
+        changes[changes.length - 1].show = [sc.confo && `Confo ${sc.confo.high ?? '—'} / ${sc.confo.low ?? '—'}`, sc.bt && `BT ${sc.bt.high ?? '—'} / ${sc.bt.low ?? '—'}`].filter(Boolean).join(' · ')
+      }
+    }
+    if (r.achievements && J(r.achievements) !== J(h.achievements)) {
+      add('achievements', 'Show prizes', h.achievements ? 'older' : null, r.achievements)
+      changes[changes.length - 1].show = Object.entries(r.achievements).filter(([, v]) => v).map(([k, v]) => `${v}× ${k}`).join(' · ')
     }
     for (const [k, g] of Object.entries(r.genetics)) add(`genetics.${k}`, `Gene · ${GENES.find(([x]) => x === k)?.[1] || k}`, h.genetics?.[k], g)
     // parents: link to a horse in the book when we can, otherwise keep the name as text
@@ -186,6 +229,29 @@ export function planGame(records, horses, lists = {}, player = null) {
   }
   // drop ancestors that ended up with nothing to change
   for (let i = matched.length - 1; i >= 0; i--) if (!matched[i].changes.length && matched[i].row.photoOnly) matched.splice(i, 1)
+  // Is each new horse connected to the herd? Unconnected ones are horses she only looked at.
+  const kin = new Map() // hrId or name → why it belongs
+  const note = (p, why) => { if (!p) return; if (p.hrId && !kin.has(`#${p.hrId}`)) kin.set(`#${p.hrId}`, why); if (p.name && !kin.has(p.name)) kin.set(p.name, why) }
+  const byId = new Map(horses.map((h) => [h.id, h]))
+  for (const h of horses) {
+    for (const w of ['sire', 'dam']) {
+      const par = h[`${w}Id`] && byId.get(h[`${w}Id`])
+      note(par ? { hrId: par.hrId && String(par.hrId), name: par.name } : { name: h[`${w}Name`] }, `${w === 'sire' ? 'sire' : 'dam'} of ${h.name}`)
+    }
+  }
+  for (const rec of records) {
+    const inBookRec = find({ hrId: str(rec.hrId), name: str(rec.name) })
+    if (!inBookRec) continue
+    for (const w of ['sire', 'dam']) note(rec[w], `${w} of ${inBookRec.name}`)
+    for (const a of rec.pedigree || []) { note(a, `in ${inBookRec.name}'s pedigree`); note(a.sire, `in ${inBookRec.name}'s pedigree`); note(a.dam, `in ${inBookRec.name}'s pedigree`) }
+  }
+  for (const r of added) {
+    const fam = ['sire', 'dam'].map((w) => r[w] && find(r[w])).find(Boolean)
+    r.related = r.owned ? 'yours in the game'
+      : player && lower(r.breeder || '') === lower(player) ? 'bred by you'
+      : fam ? `foal of ${fam.name}`
+      : kin.get(`#${r.hrId}`) || kin.get(r.name) || null
+  }
   const ownedNames = added.concat(matched.map((m) => m.row)).filter((r) => r.owned).map((r) => r.name)
   return { source: 'game', matched, added, ownedNames, warnings }
 }
@@ -223,6 +289,7 @@ export function newHorseFromGame(r, horses, makeId, now = new Date().toISOString
     status: 'Alive', stable: r.owned === false ? 'Pedigree Only' : 'In My Stable',
     sireId: s.id, sireName: s.name, damId: d.id, damName: d.name,
     birthdate: r.birthdate, coi: r.coi, showConfoBest: r.showConfoBest, showCompBest: r.showCompBest ?? null, disciplines: r.disciplines ?? null,
+    passport: r.passport ?? null, gamePedigree: r.pedTree ?? null, scores: mergeScores(null, r.scores), achievements: r.achievements ?? null,
     url: r.url, conformation: { ...r.conformation }, health: { ...r.health }, gpStats: { ...r.gpStats }, genetics: { ...r.genetics },
     createdAt: now,
   }, [], r, now)

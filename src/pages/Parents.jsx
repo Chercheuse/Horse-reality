@@ -113,11 +113,11 @@ export default function Parents({ herd }) {
         <>
           <div className="card" style={{ marginBottom: 16 }}>
             <h3>In short</h3>
-            <div className="says" style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              <div className="say good"><i>✓</i><span><b>{prs.filter((p) => p.verdict === 'Working').length} pairings work</b> — more roll ups than downs. Repeat them.</span></div>
-              <div className="say warn"><i>~</i><span><b>{prs.filter((p) => p.verdict === 'Even').length} are even</b> — as many ups as downs.</span></div>
-              <div className="say bad"><i>✗</i><span><b>{prs.filter((p) => p.verdict === 'Try a different partner').length} should change partner</b> — more roll downs.</span></div>
-              <div className="say info"><i>1</i><span><b>{prs.filter((p) => p.verdict === 'Only one foal so far').length} have one foal</b> — too early to tell.</span></div>
+            <div className="says says-row">
+              <div className="say good" title="More roll ups than downs: repeat these pairings"><i>✓</i><span><b>{prs.filter((p) => p.verdict === 'Working').length} work</b> — repeat them</span></div>
+              <div className="say warn" title="As many roll ups as downs"><i>~</i><span><b>{prs.filter((p) => p.verdict === 'Even').length} even</b> — ups = downs</span></div>
+              <div className="say bad" title="More roll downs: try a different partner"><i>✗</i><span><b>{prs.filter((p) => p.verdict === 'Try a different partner').length} change partner</b> — more downs</span></div>
+              <div className="say info" title="Only one foal so far"><i>1</i><span><b>{prs.filter((p) => p.verdict === 'Only one foal so far').length} one foal</b> — too early</span></div>
             </div>
           </div>
           <div className="paircards">

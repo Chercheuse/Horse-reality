@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gameDate, geneFromLab, readGameHorse, planGame, applyGame, newHorseFromGame } from './gameSync.js'
+import { gameDate, geneFromLab, readGameHorse, planGame, applyGame, newHorseFromGame, mergeScores } from './gameSync.js'
 
 // values as read off a real horse page in the game (Dec 2026)
 const rec = {
@@ -79,4 +79,44 @@ test('a pedigree panel fills in parents for ancestors in the book, never overwri
   assert.deepEqual(lamb.changes.map((c) => c.field), ['damName']) // the hand-typed sire stays
   assert.ok(!plan.matched.some((m) => m.id === 'e'))
   assert.equal(plan.added.length, 0)
+})
+
+test('new horses not linked to the herd are marked unrelated', () => {
+  const book = [
+    { id: 'a', name: 'Book Mare', hrId: '100', sireName: 'Old Sire' },
+  ]
+  const recs = [
+    { hrId: '200', name: 'Stranger', owner: 'Someone', breeder: 'Else', gender: 'Mare', breed: 'Quarter Horse' },
+    { hrId: '201', name: 'Book Foal', owner: 'Someone', breeder: 'Else', dam: { hrId: '100', name: 'Book Mare' } },
+    { hrId: '202', name: 'Old Sire', owner: 'Someone', breeder: 'Else' },
+    { hrId: '203', name: 'My Sale', owner: 'Someone', breeder: 'Starspyro' },
+    { hrId: '100', name: 'Book Mare', owner: 'Starspyro', pedigree: [{ hrId: '300', name: 'Grand Dam', sire: { hrId: '301', name: 'Great Sire' }, dam: null }] },
+    { hrId: '301', name: 'Great Sire', owner: 'Someone', breeder: 'Else' },
+  ]
+  const plan = planGame(recs, book, {}, 'Starspyro')
+  const rel = Object.fromEntries(plan.added.map((r) => [r.name, r.related]))
+  assert.equal(rel['Stranger'], null)
+  assert.equal(rel['Book Foal'], 'foal of Book Mare')
+  assert.equal(rel['Old Sire'], 'sire of Book Mare')
+  assert.equal(rel['My Sale'], 'bred by you')
+  assert.match(rel['Great Sire'], /pedigree/)
+})
+
+test('passport, game pedigree, show scores and prizes come through Import', () => {
+  const book = [{ id: 'a', name: 'MF x Z', hrId: '27026326', scores: { bt: null, confo: { high: 95, low: 90 }, allTime: { confoHigh: 98.1, confoLow: 89, btHigh: null, btLow: null } } }]
+  const r = { hrId: '27026326', name: 'MF x Z', owner: 'Starspyro',
+    tagline: '799 12VG 0h RbC 97', height: '147 cm (14.1 hh)', registry: 'Quarter Horse Society', location: 'North America', training: 'Western Reining - Level 9/10 - 18%', predicates: '-',
+    pedTree: { S: { hrId: '20203682', name: 'Mind Flayer', imageUrl: 'x.png' }, SS: { hrId: '19808224', name: 'Thessalhydra', imageUrl: null } },
+    scores: { bt: { high: 88.476, low: 85.364, maxRange: 88.828, gap: null }, confo: { high: 97.052, low: 90.827, maxRange: 97.755, gap: 0.703 } },
+    achievements: { 'Day Champion': 0, '1st Premium': 18 } }
+  const plan = planGame([r], book, {}, 'Starspyro')
+  const ch = Object.fromEntries(plan.matched[0].changes.map((c) => [c.field, c.to]))
+  assert.equal(ch.passport.height, '147 cm (14.1 hh)')
+  assert.equal(ch.passport.predicates, undefined) // "-" means none
+  assert.equal(ch.gamePedigree.SS.name, 'Thessalhydra')
+  assert.equal(ch.scores.allTime.confoHigh, 98.1) // the older, higher score is kept
+  assert.equal(ch.scores.allTime.confoLow, 89)
+  assert.equal(ch.scores.allTime.btHigh, 88.476)
+  assert.equal(ch.achievements['1st Premium'], 18)
+  assert.equal(mergeScores(null, null), null)
 })
