@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { ask, tell } from '../components/Dialog.jsx'
 import { patchSettings, setKv, markDirty } from '../lib/db.js'
 import { THEMES, shrinkBanner } from '../lib/theme.js'
-import { downloadBackup, readBackupFile, restoreBackup, validateBackup, buildBackup, askPersistentStorage } from '../lib/backup.js'
-import { driveConfigured, driveReady, connectDrive, backupToDrive, listDriveBackups, readDriveBackup } from '../lib/drive.js'
+import { downloadBackup, readBackupFile, restoreBackup, validateBackup, askPersistentStorage } from '../lib/backup.js'
 
 const ago = (iso) => {
   if (!iso) return null
@@ -23,7 +22,6 @@ export default function BackupPage({ herd }) {
   const s = herd.settings
   const [msg, setMsg] = useState(null)
   const [restore, setRestore] = useState(null)
-  const [drive, setDrive] = useState({ busy: false, files: null })
   const [persisted, setPersisted] = useState(null)
   const [usage, setUsage] = useState(null)
   useEffect(() => {
@@ -41,20 +39,6 @@ export default function BackupPage({ herd }) {
     await restoreBackup(restore.b); markDirty()
     say('good', `Restored ${restore.info.horses} horses from ${restore.from}. What you had before was downloaded first.`); setRestore(null)
   }
-  const driveNow = async () => {
-    setDrive((d) => ({ ...d, busy: true }))
-    try {
-      if (!driveReady()) await connectDrive()
-      await backupToDrive(await buildBackup())
-      await patchSettings({ driveConnected: true, lastDriveBackupAt: new Date().toISOString() })
-      setDrive({ busy: false, files: await listDriveBackups() })
-      say('good', 'Saved to Google Drive.')
-    } catch (e) { setDrive((d) => ({ ...d, busy: false })); say('bad', e.message) }
-  }
-  const driveList = async () => {
-    try { if (!driveReady()) await connectDrive({ silent: true }); setDrive({ busy: false, files: await listDriveBackups() }) } catch (e) { say('bad', e.message) }
-  }
-
   const lastAny = [s.lastBackupAt, s.lastDriveBackupAt].filter(Boolean).sort().pop()
   const t = tone(lastAny)
 
@@ -72,29 +56,13 @@ export default function BackupPage({ herd }) {
         <button className="btn primary big" onClick={async () => { await downloadBackup(); say('good', 'Backup downloaded. Keep it somewhere safe, like Google Drive or Dropbox.') }}>⤓ Download a backup</button>
       </div>
 
-      <div className="grid g3" style={{ marginTop: 16 }}>
+      <div className="grid g2" style={{ marginTop: 16 }}>
         <div className="card optcard">
           <div className="opt-ico">💾</div>
           <h2>Backup file</h2>
           <p className="muted">One file with every horse, photo, goal and setting.</p>
           <div className="opt-status"><span className={`dotc ${tone(s.lastBackupAt)}`} />{s.lastBackupAt ? `Last: ${ago(s.lastBackupAt)}` : 'Not yet'}</div>
           <button className="btn" onClick={downloadBackup}>Download now</button>
-        </div>
-        <div className="card optcard">
-          <div className="opt-ico">☁</div>
-          <h2>Google Drive</h2>
-          <p className="muted">Saves a copy to your Drive, plus one per day for 14 days. The app only sees its own files.</p>
-          {driveConfigured() ? (
-            <>
-              <div className="opt-status"><span className={`dotc ${tone(s.lastDriveBackupAt)}`} />{s.lastDriveBackupAt ? `Last: ${ago(s.lastDriveBackupAt)}` : 'Not connected yet'}</div>
-              <div className="row"><button className="btn" disabled={drive.busy} onClick={driveNow}>{drive.busy ? 'Saving…' : s.driveConnected ? 'Back up to Drive' : 'Connect & back up'}</button>
-                {s.driveConnected && <button className="btn" onClick={driveList}>See Drive backups</button>}</div>
-              {drive.files && <div className="drivelist">{drive.files.map((f) => (
-                <div key={f.id}><span>{f.name.replace('Herd Book backup ', '').replace('.json', '')}</span><small className="muted">{ago(f.modifiedTime)}</small>
-                  <button className="mini" onClick={async () => { const b = await readDriveBackup(f.id); setRestore({ b, info: validateBackup(b), from: `Drive: ${f.name}` }) }}>Restore</button></div>
-              ))}</div>}
-            </>
-          ) : <div className="opt-status"><span className="dotc warn" />Being switched on for this site — use the backup file meanwhile.</div>}
         </div>
         <div className="card optcard">
           <div className="opt-ico">↺</div>
