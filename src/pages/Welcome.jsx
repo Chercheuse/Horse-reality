@@ -43,7 +43,7 @@ export default function Welcome() {
         <div className="wl-card main">
           <span className="wl-n">1</span>
           <h3>Load your herd</h3>
-          <p>Choose the herd file made from your Google Sheet (or any Herd Book backup). All your horses, parents, genes and goals come across.</p>
+          <p>Choose the herd file made from your Google Sheet (or any herd book backup). All your horses, parents, genes and goals come across.</p>
           <label className="btn primary">
             {busy ? 'Loading…' : 'Choose herd file…'}
             <input type="file" accept=".json,application/json" hidden onChange={onFile} disabled={busy} />
@@ -53,7 +53,7 @@ export default function Welcome() {
         <div className="wl-card">
           <span className="wl-n">2</span>
           <h3>Keep it fresh from the game</h3>
-          <p>Add the Herd Book extension, open any horse in Horse Reality, and its stats, genes, scores and photo wait here for you to approve.</p>
+          <p>Add the herd book extension, open any horse in Horse Reality, and its stats, genes, scores and photo wait here for you to approve.</p>
           <Link className="btn" to="/import">How the extension works</Link>
         </div>
         <div className="wl-card">

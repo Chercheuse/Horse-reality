@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Acrylic Paints Ranch · Herd Book",
-  "version": "1.4.0",
-  "description": "Brings your Horse Reality horses into Acrylic Paints Ranch · Herd Book: open a horse in the game and its stats, genes, pedigree and photo wait in Import for you to review.",
+  "name": "✦ Starspyro’s herd book",
+  "version": "1.5.0",
+  "description": "Brings your Horse Reality horses into ✦ Starspyro’s herd book: open a horse in the game and its stats, genes, pedigree and photo wait in Import for you to review.",
   "permissions": [
     "storage"
   ],
@@ -31,7 +31,7 @@
     }
   ],
   "action": {
-    "default_title": "Acrylic Paints Ranch · Herd Book",
+    "default_title": "✦ Starspyro’s herd book",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
@@ -39,7 +39,7 @@
       "48": "icons/icon-48.png"
     }
   },
-  "short_name": "Herd Book",
+  "short_name": "Starspyro’s herd book",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

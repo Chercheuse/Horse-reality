@@ -1892,3 +1892,6 @@ a.ol-row:hover { background: var(--tint-2); }
 .lad, .ut-row, .ol-row { contain-intrinsic-size: auto 52px; }
 .colface { contain-intrinsic-size: auto 90px; }
 .pp-foal, .pm-foal { contain-intrinsic-size: auto 220px; }
+.extlist { background: var(--accent-soft); border-radius: 14px; padding: 14px 16px; }
+.extlist-n { font-size: 15px; }
+.extlist-n b { font-size: 26px; margin-right: 4px; }

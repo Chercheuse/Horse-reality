@@ -21,7 +21,16 @@ export async function removeFromInbox(ids) {
 export function useGameInbox() {
   useEffect(() => {
     const onMsg = async (e) => {
-      if (e.source !== window || e.origin !== location.origin || e.data?.source !== 'herd-book-ext' || e.data.type !== 'horses') return
+      if (e.source !== window || e.origin !== location.origin || e.data?.source !== 'herd-book-ext') return
+      if (e.data.type === 'stable') {
+        const sl = e.data.stableList
+        if (sl && Array.isArray(sl.horses) && localStorage.getItem('hb-game-stable-at') !== sl.at) {
+          localStorage.setItem('hb-game-stable', JSON.stringify(sl)); localStorage.setItem('hb-game-stable-at', sl.at)
+          window.dispatchEvent(new Event('hb-game-stable'))
+        }
+        return
+      }
+      if (e.data.type !== 'horses') return
       const horses = (e.data.horses || []).filter((r) => r && r.hrId && r.name)
       if (!horses.length) return
       await addToInbox(horses)

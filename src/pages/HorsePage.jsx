@@ -47,7 +47,7 @@ export default function HorsePage({ herd, isNew }) {
       <div className="card hero">
         <div className="hero-photo">
           <Photo horse={horse} className="bigphoto" alt={horse.name} />
-          {<div className="hero-nophoto"><span>♞</span>No photo yet{horse.url ? <small>Open it in the game with the Herd Book extension to add one</small> : <small>Add one with Edit</small>}</div>}
+          {<div className="hero-nophoto"><span>♞</span>No photo yet{horse.url ? <small>Open it in the game with the herd book extension to add one</small> : <small>Add one with Edit</small>}</div>}
         </div>
         <div>
           <div className="row" style={{ justifyContent: 'space-between' }}>

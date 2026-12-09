@@ -9,6 +9,8 @@
     const { queue = {} } = await store.get('queue')
     const horses = Object.values(queue)
     post({ type: 'horses', horses })
+    const { stableList } = await store.get('stableList')
+    if (stableList) post({ type: 'stable', stableList })
   }
   window.addEventListener('message', async (e) => {
     if (e.source !== window || e.origin !== location.origin || e.data?.source !== 'herd-book-app') return
@@ -19,6 +21,6 @@
       await store.set({ queue })
     }
   })
-  chrome.storage.onChanged.addListener((ch) => { if (ch.queue) offer() })
+  chrome.storage.onChanged.addListener((ch) => { if (ch.queue || ch.stableList) offer() })
   offer()
 })()

@@ -16,16 +16,18 @@
       #herdbook-sync small{display:block;color:#ddd5ef;font-weight:500;margin-bottom:9px}
       #herdbook-sync button{all:unset;box-sizing:border-box;width:100%;text-align:center;cursor:pointer;border-radius:10px;padding:9px;
         background:linear-gradient(90deg,#f39ac7,#c4a7ff);color:#241a3d;font-weight:800}
+      #herdbook-sync button.list{margin-top:0}
       #herdbook-sync button[disabled]{opacity:.6;cursor:wait}
       #herdbook-sync label{display:flex;gap:6px;align-items:center;margin-top:9px;font-weight:500;color:#ddd5ef;cursor:pointer}
       #herdbook-sync .hb-title{display:flex;align-items:center;gap:7px}#herdbook-sync .hb-title img{width:22px;height:22px;border-radius:6px}
       #herdbook-sync .x{position:absolute;top:6px;right:10px;cursor:pointer;color:#bbb0d6;font-size:15px}
     </style>
     <span class="x" title="Hide">×</span>
-    <b class="hb-title"><img src="${chrome.runtime.getURL('icons/icon-48.png')}" alt="">Herd Book</b>
+    <b class="hb-title"><img src="${chrome.runtime.getURL('icons/icon-48.png')}" alt="">Starspyro’s herd book</b>
     <small class="msg">Save this horse to your herd book.</small>
-    <button class="go">Send to Herd Book</button>
-    <label><input type="checkbox" class="auto"> Save every horse I open</label>`
+    <button class="go">Send to my herd book</button>
+    <button class="list" style="display:none">Read my stable list</button>
+    <label class="autol"><input type="checkbox" class="auto"> Save every horse I open</label>`
   document.documentElement.appendChild(box)
   const $ = (s) => box.querySelector(s)
   const say = (t) => { $('.msg').textContent = t }
@@ -36,7 +38,7 @@
   }
   async function refresh() {
     const n = await waiting()
-    if (n) say(`${n} horse${n > 1 ? 's' : ''} waiting — open Herd Book to review.`)
+    if (n) say(`${n} horse${n > 1 ? 's' : ''} waiting — open the herd book to review.`)
   }
 
   async function send() {
@@ -48,7 +50,7 @@
       queue[rec.hrId] = rec
       await store.set({ queue })
       const n = Object.keys(queue).length
-      say(`✓ Saved ${rec.name}. ${n} waiting — open Herd Book to review.`)
+      say(`✓ Saved ${rec.name}. ${n} waiting — open the herd book to review.`)
     } catch (e) {
       say(`Could not read this page: ${e.message}`)
     } finally {
@@ -56,14 +58,55 @@
     }
   }
 
+  // On the game's Horses list: read every horse's name and game id for Stable check.
+  const listPage = () => /\/horses\/stall\//.test(location.pathname)
+  function listLinks() {
+    const out = new Map()
+    const walk = (n) => { for (const c of n.children || []) { if (c.shadowRoot) walk(c.shadowRoot)
+      if (c.tagName === 'A') { const id = /\/horses\/(\d+)/.exec(c.getAttribute('href') || '')?.[1]; const name = c.textContent.trim().replace(/\s+/g, ' ')
+        if (id && name && !out.has(id)) out.set(id, { hrId: id, name }) }
+      walk(c) } }
+    walk(document.body)
+    return [...out.values()]
+  }
+  async function readList() {
+    if (!/\/stall\/all/.test(location.pathname)) { say('Open the ALL tab of your horse list first, then press again.'); return }
+    $('.list').disabled = true
+    let last = -1, same = 0
+    // the list loads more horses as it scrolls: scroll until nothing new appears
+    for (let i = 0; i < 120 && same < 4; i++) {
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      for (const el of document.querySelectorAll('*')) if (el.scrollHeight > el.clientHeight + 40 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) el.scrollTop = el.scrollHeight
+      await new Promise((r) => setTimeout(r, 700))
+      const n = listLinks().length
+      say(`Reading the list… ${n} horses so far`)
+      same = n === last ? same + 1 : 0; last = n
+    }
+    window.scrollTo(0, 0)
+    const horses = listLinks()
+    const estate = (document.querySelector('h1')?.textContent || '').trim()
+    await store.set({ stableList: { horses, estate, at: new Date().toISOString() } })
+    say(`✓ Read ${horses.length} horses${estate ? ` from ${estate}` : ''}. Open Stable check in the herd book.`)
+    $('.list').disabled = false
+  }
+  $('.list').addEventListener('click', readList)
+
   $('.go').addEventListener('click', send)
   let hiddenFor = null
-  $('.x').addEventListener('click', () => { hiddenFor = horseId(); box.style.display = 'none' })
+  $('.x').addEventListener('click', () => { hiddenFor = horseId() || 'list'; box.style.display = 'none' })
   $('.auto').addEventListener('change', (e) => store.set({ auto: e.target.checked }))
   store.get('auto').then(({ auto }) => { $('.auto').checked = !!auto })
   let seen = null
+  let wasList = false
   async function onPage() {
     const id = horseId()
+    const onList = !id && listPage()
+    $('.go').style.display = onList ? 'none' : ''
+    $('.autol').style.display = onList ? 'none' : ''
+    $('.list').style.display = onList ? '' : 'none'
+    if (onList && !wasList) say('Read your whole horse list for Stable check.')
+    wasList = onList
+    if (onList) { box.style.display = hiddenFor === 'list' ? 'none' : ''; return }
     box.style.display = id && id !== hiddenFor ? '' : 'none'
     if (!id || id === seen) return
     seen = id
