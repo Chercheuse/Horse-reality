@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { db, setKv, newId, markDirty } from '../lib/db.js'
 import { parseCsv, planImport, applyChanges, newHorseFromRow } from '../lib/hrtoolkit.js'
@@ -16,6 +16,15 @@ export default function ImportPage({ herd }) {
   const [done, setDone] = useState(null)
   const [drag, setDrag] = useState(false)
   const [open, setOpen] = useState(null)
+  // is the extension installed? it answers "hello" from this page within a moment
+  const [ext, setExt] = useState(null) // null = checking, false = not found, { version } = connected
+  useEffect(() => {
+    const on = (e) => { if (e.source === window && e.data?.source === 'herd-book-ext') setExt({ version: e.data.version || '' }) }
+    window.addEventListener('message', on)
+    window.postMessage({ source: 'herd-book-app', type: 'hello' }, location.origin)
+    const t = setTimeout(() => setExt((x) => x || false), 2000)
+    return () => { window.removeEventListener('message', on); clearTimeout(t) }
+  }, [])
 
   const read = async (f) => {
     if (!f) return
@@ -89,16 +98,38 @@ export default function ImportPage({ herd }) {
               </div>
             </div>
           ) : (
-            <ol className="way-steps">
-              <li>Install the <b>herd book</b> extension once (see below).</li>
-              <li>Open a horse in the game and press <b>Send to my herd book</b> — or tick <i>Save every horse I open</i>.</li>
-              <li>Come back here: the horses wait for you to review.</li>
-            </ol>
+            <>
+              {ext ? (
+                <div className="ext-ok"><span>✓</span><div><b>The extension is installed and working</b><small>Nothing to install. Nothing is waiting right now, which is normal. Horses appear here after you send them from the game.</small></div></div>
+              ) : ext === false ? (
+                <div className="ext-missing"><span>!</span><div><b>The extension isn’t showing up in this browser</b><small>If you already installed it, open <code>chrome://extensions</code> and check it is switched on, then reload this page. If not, see the steps below.</small></div></div>
+              ) : null}
+              <div className="ext-how">
+                <h4>How to bring a horse in</h4>
+                <ol className="way-steps">
+                  <li>Open any horse in Horse Reality.</li>
+                  <li>Press <b>Send to my herd book</b> in the small panel at the bottom right, or tick <i>Save every horse I open</i>.</li>
+                  <li>Come back to this page and press <b>Review the changes</b>.</li>
+                </ol>
+              </div>
+            </>
           )}
-          <details className="way-install"><summary>How to install the extension</summary>
-            <ol><li>Open <code>chrome://extensions</code> and switch on <b>Developer mode</b>.</li><li>Click <b>Load unpacked</b> and choose the <code>extension</code> folder of Starspyro’s herd book.</li><li>Reload the game page. A small Starspyro’s herd book panel appears bottom-right on every horse.</li></ol>
-            <p className="muted">It only reads the horse page you are looking at. It never logs in, never clicks anything else in the game, and never sends anything to the game.</p>
-          </details>
+          {ext === false ? (
+            <div className="ext-install">
+              <h4>Install the extension (once)</h4>
+              <ol className="way-steps">
+                <li><a href="/herd-book-extension.zip" download>Download the extension</a> and unzip it into a folder you keep.</li>
+                <li>Open <code>chrome://extensions</code> and switch on <b>Developer mode</b> (top right).</li>
+                <li>Click <b>Load unpacked</b> and choose that folder.</li>
+                <li>Reload the game. The herd book panel appears at the bottom right of every horse.</li>
+              </ol>
+            </div>
+          ) : (
+            <details className="way-install"><summary>Got a new version of the extension?</summary>
+              <p>No need to install it again. Unzip the new download over your old extension folder, then open <code>chrome://extensions</code> and press the <b>↻ reload</b> arrow on the herd book extension.{ext?.version ? ` You have version ${ext.version}.` : ''}</p>
+            </details>
+          )}
+          <p className="muted ext-privacy">It only reads the game pages you open. It never logs in and never changes anything in the game.</p>
         </div>
       </div>
 

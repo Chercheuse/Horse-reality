@@ -8,7 +8,7 @@
   async function offer() {
     const { queue = {} } = await store.get('queue')
     const horses = Object.values(queue)
-    post({ type: 'horses', horses })
+    post({ type: 'horses', horses, version: chrome.runtime.getManifest().version })
     const { stableList } = await store.get('stableList')
     if (stableList) post({ type: 'stable', stableList })
   }

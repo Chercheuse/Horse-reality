@@ -1932,3 +1932,26 @@ img.ped-game { object-fit: contain; background: var(--accent-soft); }
 .ml-head { display: grid; grid-template-rows: 22px 17px; row-gap: 2px; margin-bottom: 4px; min-width: 0; }
 .ml-head h3 { margin: 0; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-head .num { font-size: 12px; line-height: 17px; white-space: nowrap; }
+
+/* Stable check fix rows: one line each, long names cut with … (full name on hover) */
+.fixrow > * { flex-shrink: 0; }
+.fixrow { flex-wrap: wrap; row-gap: 6px; }
+.fixrow > .fx-name { flex: 1 1 8em; min-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fixrow > .fx-name b { white-space: nowrap; }
+.fixrow .fx-acts { display: flex; gap: 6px; align-items: center; margin-left: auto; flex-wrap: nowrap; }
+.fixrow .btn.small { white-space: nowrap; }
+
+/* Import: extension status */
+.ext-ok, .ext-missing { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; border-radius: 12px; padding: 12px 14px; }
+.ext-ok { background: #eaf7ee; }
+.ext-missing { background: #fff4e0; }
+.ext-ok > span, .ext-missing > span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; }
+.ext-ok > span { background: #3a9a5b; }
+.ext-missing > span { background: #d08a1c; }
+.ext-ok b, .ext-missing b { display: block; font-size: 14px; }
+.ext-ok small, .ext-missing small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; line-height: 1.5; }
+.ext-how h4, .ext-install h4 { margin: 4px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.ext-install { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 14px; }
+.ext-install a { color: var(--accent); font-weight: 700; }
+.way-install p { margin: 8px 0 0; line-height: 1.6; }
+.ext-privacy { font-size: 12px; margin: 0; }

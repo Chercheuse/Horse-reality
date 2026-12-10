@@ -87,8 +87,8 @@ export default function StableCheck({ herd }) {
               <p className="muted" style={{ fontSize: 13, marginTop: -4 }}>Sold, retired or died? Move them with one click.</p>
               {notInGame.length === 0 ? <div className="okbox">All good — every stable horse is in the game.</div> : notInGame.map((h) => (
                 <div key={h.id} className="fixrow">
-                  <Photo horse={h} /><Link to={`/horse/${h.id}`}><b>{h.name}</b></Link>
-                  <span className="row" style={{ gap: 4, marginLeft: 'auto' }}>
+                  <Photo horse={h} /><Link className="fx-name" to={`/horse/${h.id}`} title={h.name}><b>{h.name}</b></Link>
+                  <span className="fx-acts">
                     {['Retired', 'Sold', 'Deceased'].map((s) => <button key={s} className="btn small" onClick={() => move(h, s)}>{s}</button>)}
                   </span>
                 </div>
@@ -99,9 +99,9 @@ export default function StableCheck({ herd }) {
               <p className="muted" style={{ fontSize: 13, marginTop: -4 }}>New foals or purchases to add, or horses filed under another stable.</p>
               {notInBook.length === 0 ? <div className="okbox">Nothing missing.</div> : elsewhere.map(({ n, g, h }) => (
                 <div key={n} className="fixrow">
-                  {h ? <><Photo horse={h} /><Link to={`/horse/${h.id}`}><b>{h.name}</b></Link><span className="pill">{h.stable}</span>
-                    <button className="btn small" style={{ marginLeft: 'auto' }} onClick={() => move(h, 'In My Stable')}>Move to my stable</button></>
-                    : <><div className="thumb" /><b>{n}</b>{g.hrId && <a className="ut-game" href={`https://www.horsereality.com/horses/${g.hrId}/`} target="_blank" rel="noreferrer">game ↗</a>}<Link className="btn small" style={{ marginLeft: 'auto' }} to={`/new?name=${encodeURIComponent(n)}`}>Add horse</Link></>}
+                  {h ? <><Photo horse={h} /><Link className="fx-name" to={`/horse/${h.id}`} title={h.name}><b>{h.name}</b></Link><span className="fx-acts"><span className="pill">{h.stable}</span>
+                    <button className="btn small" onClick={() => move(h, 'In My Stable')}>Move to my stable</button></span></>
+                    : <><div className="thumb" /><b className="fx-name" title={n}>{n}</b><span className="fx-acts">{g.hrId && <a className="ut-game" href={`https://www.horsereality.com/horses/${g.hrId}/`} target="_blank" rel="noreferrer">game ↗</a>}<Link className="btn small" to={`/new?name=${encodeURIComponent(n)}`}>Add horse</Link></span></>}
                 </div>
               ))}
             </div>
