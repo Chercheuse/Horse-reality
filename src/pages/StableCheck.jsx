@@ -38,6 +38,10 @@ export default function StableCheck({ herd }) {
   const findAnywhere = (g) => herd.list.find((x) => (g.hrId && String(x.hrId) === g.hrId) || norm(x.name) === norm(g.name))
   const elsewhere = notInBook.map((g) => ({ n: g.name, g, h: findAnywhere(g) }))
 
+  // names equal once emojis and symbols are dropped: maybe a renamed horse, maybe a namesake, so she decides
+  const bare = (s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  const twin = (g) => g.hrId && bare(g.name) ? notInGame.find((h) => !h.hrId && bare(h.name) === bare(g.name)) : null
+  const link = (h, g) => saveHorse({ ...herd.horses.find((x) => x.id === h.id), hrId: g.hrId })
   const move = (h, stable) => saveHorse({ ...herd.horses.find((x) => x.id === h.id), stable })
 
   return (
@@ -97,11 +101,16 @@ export default function StableCheck({ herd }) {
             <div className="card">
               <h3 style={{ color: '#8a5a00' }}>＋ In the game, not in your stable here ({notInBook.length})</h3>
               <p className="muted" style={{ fontSize: 13, marginTop: -4 }}>New foals or purchases to add, or horses filed under another stable.</p>
+              {elsewhere.some(({ g, h }) => !h && g.hrId) && <p className="muted" style={{ fontSize: 13 }}>To bring a horse in with all its details: press <b>Bring in from game</b>, then <b>Send to my herd book</b> on its game page, and finish on <Link to="/import">Import</Link>.</p>}
               {notInBook.length === 0 ? <div className="okbox">Nothing missing.</div> : elsewhere.map(({ n, g, h }) => (
                 <div key={n} className="fixrow">
                   {h ? <><Photo horse={h} /><Link className="fx-name" to={`/horse/${h.id}`} title={h.name}><b>{h.name}</b></Link><span className="fx-acts"><span className="pill">{h.stable}</span>
                     <button className="btn small" onClick={() => move(h, 'In My Stable')}>Move to my stable</button></span></>
-                    : <><div className="thumb" /><b className="fx-name" title={n}>{n}</b><span className="fx-acts">{g.hrId && <a className="ut-game" href={`https://www.horsereality.com/horses/${g.hrId}/`} target="_blank" rel="noreferrer">game ↗</a>}<Link className="btn small" to={`/new?name=${encodeURIComponent(n)}`}>Add horse</Link></span></>}
+                    : <><div className="thumb" /><b className="fx-name" title={n}>{n}</b><span className="fx-acts">{twin(g)
+                      ? <><Link className="ut-game" to={`/horse/${twin(g).id}`} title={`Your herd book has ${twin(g).name}`}>{twin(g).name}?</Link><button className="btn small" onClick={() => link(twin(g), g)} title="Saves this game number on your horse, so they match from now on. Only if they are the same horse: some different horses share a name">Same horse</button><a className="ut-game" href={`https://www.horsereality.com/horses/${g.hrId}/`} target="_blank" rel="noreferrer" title="A different horse? Open it in the game and press Send to my herd book">game ↗</a></>
+                      : g.hrId
+                      ? <><Link className="ut-game" to={`/new?name=${encodeURIComponent(n)}`} title="Type its details in yourself">by hand</Link><a className="btn small" href={`https://www.horsereality.com/horses/${g.hrId}/`} target="_blank" rel="noreferrer" title="Opens the horse in the game: press Send to my herd book there">Bring in from game ↗</a></>
+                      : <Link className="btn small" to={`/new?name=${encodeURIComponent(n)}`}>Add horse</Link>}</span></>}
                 </div>
               ))}
             </div>
